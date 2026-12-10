@@ -1,0 +1,1114 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>项目流水工作台 · TradeLedger</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4f8;color:#292635;font:16px "Segoe UI","Microsoft YaHei",sans-serif}header{background:#282236;color:white;padding:18px 4%;display:flex;align-items:center;gap:18px}header b{font:700 24px Georgia}header small{margin-left:auto;color:#e1dbe9}main{max-width:1600px;margin:auto;padding:32px 4%}h1{font-size:30px;margin:0}h2{font-size:19px;margin:0}h3{font-size:16px}p,small{color:#726b7e}header span{border-left:1px solid #756c85;padding-left:18px}.row,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row{justify-content:space-between}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:23px 0}.card,section{background:white;border:1px solid #e1dfe6;border-radius:12px;padding:20px}.card{position:relative}.card strong{display:block;font-size:26px;margin:16px 0 5px}.icon{display:inline-grid;place-items:center;background:#eee8f6;color:#69469a;border-radius:9px;width:32px;height:32px;margin-right:9px}.card:first-child .icon{background:#e3f3ed;color:#257459}.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:start}section{margin-bottom:16px}button,select,input,textarea{font:inherit;color:inherit;border:1px solid #dcd8e3;background:white;border-radius:7px;padding:8px 11px}button{cursor:pointer}button:hover{border-color:#9877bb}.primary,.active{background:#654497;color:white;border-color:#654497}.project{display:block;width:100%;text-align:left;margin-top:10px;padding:13px}.project small{display:block;margin-top:5px}.selected{background:#f3eff9;border-color:#b39bce;color:#593887}.tabs{display:flex;gap:19px;border-bottom:1px solid #eae7ef;margin:15px 0}.tabs button{border:0;border-radius:0;background:none;padding:10px 2px}.tabs .on{color:#62428b;border-bottom:3px solid}.filters{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.filters select{font-size:14px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}td,th{padding:13px 9px;text-align:left;border-bottom:1px solid #efedf2}th{background:#f8f7fa;color:#665e71;font-weight:500}.pos{color:#18735d}.neg{color:#955035}.pill{background:#f1edf6;color:#66517d;border-radius:5px;padding:3px 7px;font-size:13px}dialog{width:min(620px,95vw);border:1px solid #ded9e4;border-radius:14px;padding:24px;max-height:90vh;overflow:auto}dialog::backdrop{background:#29213580}.fields{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:20px 0}label{display:grid;gap:5px;font-size:14px}label input,label select{min-width:0;width:100%}.line{padding:15px;border-left:3px solid #d9cbe8;background:#faf9fc;margin:10px 0}.details{display:flex;flex-wrap:wrap;gap:12px 23px;margin:15px 0;color:#62596c}.num{font-variant-numeric:tabular-nums}#notice{color:#62428b}
+.badge{display:inline-block;border-radius:5px;padding:3px 8px;font-size:13px;font-weight:600}.b-green{background:#e3f3ed;color:#1d6a4c}.b-amber{background:#fdf1d7;color:#8a6100}.b-grey{background:#f1edf6;color:#66517d}
+.cnyband{background:#282236;color:#fff;border-radius:12px;padding:16px 20px;display:flex;gap:34px;flex-wrap:wrap;align-items:center;margin:0 0 16px}.cnyband b{font-size:20px}.cnyband span{color:#cfc6dd;font-size:14px}.cnyband .hi b{color:#9fe8c6}.cnyband small{color:#cfc6dd}
+.lock{color:#8a8494;font-size:13px}.sub{font-size:12.5px;color:#8a8494}
+.fxbox{border:2px solid #654497;border-radius:12px;padding:18px 20px;background:#fbfaff;margin-top:6px;grid-column:1/-1}.fxbox h3{color:#593887;margin:0 0 4px}.fxbox p{margin:0 0 14px}
+.duplicate{color:#955035;font-size:13px}
+fieldset{border:1px solid #ded9e4;border-radius:10px;padding:14px;margin:12px 0}fieldset legend{font-weight:600;padding:0 6px}
+.auditline{font-size:13.5px;color:#62596c;padding:7px 0;border-bottom:1px solid #efedf2}.auditline b{color:#292635}@media(max-width:900px){.layout{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}aside section{margin:0}.project{width:auto;display:inline-block;margin-right:5px}main{padding:20px 3%}}@media(max-width:540px){header span{display:none}.fields{grid-template-columns:1fr}.card{padding:12px}.card strong{font-size:20px}}
+.b-red{background:#fde8e8;color:#8f2d2d}
+button.armed{background:#a33333;color:#fff;border-color:#a33333}
+.pend-recv{color:#8a6100;font-weight:600}.pend-pay{color:#955035;font-weight:600}.pend-ok{color:#1d6a4c;font-weight:600}
+.stale{color:#8f2d2d;font-weight:600}
+.paypal-preview{max-height:50vh;overflow:auto}
+/* ---- 项目盈亏表（9 列）在桌面窄宽下换行收纳，不出现横向滚动 ---- */
+@media(min-width:641px){
+  #plSummary table{white-space:normal}
+  #plSummary th,#plSummary td{padding:10px 7px;font-size:13px;vertical-align:top;overflow-wrap:anywhere}
+  /* ---- 报表/档案页的宽表同款收纳：客户汇总、结汇记录、账龄、汇率损益、项目档案管理、缺凭证、回收站 ---- */
+  #aging table,#fxgl table,#clientsSection table,#settlementsSection table,#projMgmt table,#missingSection table,#binSection table{white-space:normal}
+  #aging th,#aging td,#fxgl th,#fxgl td,#clientsSection th,#clientsSection td,#settlementsSection th,#settlementsSection td,#projMgmt th,#projMgmt td,#missingSection th,#missingSection td,#binSection th,#binSection td{padding:10px 7px;font-size:13px;vertical-align:top;overflow-wrap:anywhere}
+}
+/* ---- 手机端适配（360–430px） ---- */
+@media(max-width:640px){
+  table,thead,tbody,tr{display:block}
+  thead{display:none}
+  tbody tr{border:1px solid #e1dfe6;border-radius:10px;margin-bottom:10px;padding:4px 12px}
+  tbody td{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border:0;border-bottom:1px solid #f2f0f5;padding:8px 0;white-space:normal;text-align:right}
+  tbody td:last-child{border-bottom:0}
+  tbody td::before{content:attr(data-label);font-weight:600;color:#665e71;text-align:left;flex:none;max-width:45%}
+  .scroll{overflow:visible}
+  .tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  .tabs button{flex:none}
+}
+@media(max-width:540px){
+  h1{font-size:24px}
+  header{padding:14px 4%;gap:10px}
+  header b{font-size:20px}
+  main{padding:16px 3%}
+  .cards{grid-template-columns:1fr}
+  .cnyband{flex-direction:column;align-items:flex-start;gap:12px}
+  .project{display:block;width:100%;margin:0 0 8px}
+  button,select,input,textarea{min-height:44px}
+  dialog{padding:16px}
+  .filters select{flex:1 1 40%;min-width:140px}
+  .actions button{padding:10px 14px}
+  .line{padding:12px}
+}
+/* ---- 收款统计：每组独占一行（表左图右）；文字表 + 纯 CSS 条形图 ---- */
+.stats{display:grid;grid-template-columns:1fr;gap:20px}
+.statgroup h3{margin:0 0 4px}
+.statbody{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start;margin-top:12px}
+.statsum{margin:10px 0 0}
+.bars{display:grid;gap:10px;align-content:start}
+.barrow{display:grid;grid-template-columns:110px 1fr auto;gap:8px;align-items:center;font-size:14px}
+.barlabel{overflow-wrap:anywhere}
+.bartrack{background:#eee8f6;border-radius:5px;height:16px;overflow:hidden}
+.barfill{background:#654497;height:100%;border-radius:5px}
+.barval{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:640px){.statbody{grid-template-columns:1fr}}
+/* ---- 收起区（快照备份 / 改动记录）：默认收起，点标题行展开 ---- */
+.collapse-head{cursor:pointer}
+.collapse-head .collapse-arrow::before{content:'▾';color:#665e71;font-size:14px}
+.collapsible.collapsed .collapse-arrow::before{content:'▸'}
+.collapsible.collapsed .collapse-body{display:none}
+/* ---- 四页式 ERP 导航（左侧菜单，金蝶式）：上方导航、下方项目档案 ---- */
+.pagenav{display:grid;gap:8px}
+.pagenav button{text-align:left;padding:12px 14px;font-size:15px}
+.pagenav button.active{background:#654497;color:#fff;border-color:#654497}
+#noticeBar{max-width:1600px;margin:0 auto 12px;padding:0 4%}
+#noticeBar small{color:#62428b}
+@media(max-width:900px){.pagenav{display:flex;overflow-x:auto;gap:8px;scrollbar-width:none}.pagenav button{flex:none}}
+
+
+</style><header><b>TradeLedger</b><span>财务工作台</span><small>私人账本</small></header><section id="login" style="max-width:480px;margin:12vh auto"><h1>项目收付款工作台</h1><p id="status">请使用账本所有者的 Google 账号登录。</p><div id="googleButton"></div></section><main hidden><div id="noticeBar"><small id="notice"></small></div><div class="layout"><aside><section><h2>导航</h2><div class="pagenav" id="pagenav"><button data-page="0" onclick="goPage(0)">工作台</button><button data-page="1" onclick="goPage(1)">资金流水</button><button data-page="2" onclick="goPage(2)">报表分析</button><button data-page="3" onclick="goPage(3)">档案与备份</button></div></section><section><h2>项目档案</h2><div class="filters"><select id="statusFilter" aria-label="项目状态筛选" onchange="statusFilter=this.value;render()"><option value="">全部状态</option><option>进行中</option><option>已完结</option></select></div><div id="projects"></div></section></aside><div>
+<div id="pageDash"><div class="row"><div><h1>项目收付款工作台</h1><p>按项目查看资金往来，跟进应收应付与项目成本。</p></div><div class="actions"><button onclick="openPaste()">粘贴流水</button> <button onclick="openPaypal()">导入 PayPal 对账单</button> <button onclick="projectForm()">＋ 新建项目</button><button class="primary" onclick="entryForm()">＋ 记一笔流水</button></div></div><div id="cards" class="cards"></div><div id="cnyband"></div><div id="pendingband"></div><div id="dueReminders"></div></div>
+<div id="pageJournal" hidden><div class="row"><div><h1>资金流水</h1><p>全部项目的收支流水，按项目与条件筛选。</p></div><div class="actions"><button onclick="openPaste()">粘贴流水</button> <button onclick="openPaypal()">导入 PayPal 对账单</button> <button onclick="download()">导出汇总 CSV</button> <button onclick="downloadDetails()">导出流水明细 CSV</button><button class="primary" onclick="entryForm()">＋ 记一笔流水</button></div></div><section id="panel"></section></div>
+<div id="pageReports" hidden><div class="row"><div><h1>报表分析</h1><p>按当前筛选统计：项目收支、盈亏、收款、账龄与汇率损益。</p></div><div class="actions"><button onclick="copySummary()">复制汇总</button></div></div><section><div class="row"><h2>项目收支汇总</h2></div><p>按当前筛选分别统计各币种。预计结余包含待收与待付款。<br><small id="scopeNote"></small></p><div class="scroll" id="summary"></div><div id="plSummary" class="scroll" style="margin-top:16px"></div><div id="stats" style="margin-top:16px"></div><p><small>利润预览仅计入已登记的收入与成本。未结汇与持有未结汇的美元收款不折算进本位币结余。</small></p></section><section><h2>应收账龄分析</h2><div id="aging" class="scroll"></div></section><section><h2>汇率损益（参考口径）</h2><div id="fxgl" class="scroll"></div></section><section><h2>客户汇总</h2><div id="clientsSection" class="scroll"></div></section><section><h2>结汇记录</h2><div id="settlementsSection" class="scroll"></div></section></div>
+<div id="pageAdmin" hidden><div class="row"><div><h1>档案与备份</h1><p>项目档案、缺失凭证、回收站、快照备份与改动记录。</p></div><div class="actions"><button onclick="backupReceipts()">完整备份</button> <button onclick="restoreFile.click()">导入备份</button><input hidden type="file" accept=".json" id="restoreFile"></div></div><section><div class="row"><h2>项目档案管理</h2><div><button onclick="projectForm()">＋ 新建项目</button></div></div><div id="projMgmt" class="scroll"></div></section><section><h2>缺凭证</h2><div id="missingSection" class="scroll"></div></section><section><h2>回收站</h2><div id="binSection" class="scroll"></div></section><section class="collapsible collapsed" id="snapSection"><div class="row collapse-head" onclick="toggleCollapse('snapSection')"><h2>自动快照备份 <small id="snapSummary"></small></h2><div><button onclick="event.stopPropagation();snapshotNow()">立即创建快照</button> <small>每次保存成功后自动快照，保留最近 30 份（含凭证原件）。</small><span class="collapse-arrow"></span></div></div><div class="collapse-body"><div id="snapList" class="scroll"><p>正在加载快照…</p></div></div></section><section class="collapsible collapsed" id="auditSection"><div class="row collapse-head" onclick="toggleCollapse('auditSection')"><h2>改动记录 <small id="auditSummary"></small></h2><div><small>取消核对、删除与恢复留痕（最新 100 条）</small><span class="collapse-arrow"></span></div></div><div class="collapse-body"><div id="auditLog"></div></div></section></div>
+</div></div></main><dialog id="receiptViewer" style="width:min(860px,90vw)"><h2 id="receiptTitle"></h2><div id="receiptContent"></div><button onclick="receiptViewer.close()">关闭</button></dialog><dialog id="pasteDialog" style="width:min(850px,94vw);max-height:88vh;overflow:auto"><h2>粘贴流水</h2><label>流水原文<textarea id="pasteSource" rows="4" style="width:100%" placeholder="PI单号，12月4日收到客户样品费250美元"></textarea></label><p>省略年份时采用当前年份，请在预览中核对。也可粘贴制表符分隔的数据，每行一笔，列顺序为：项目、日期、收付状态、费用类型、金额、币种、往来方、用途、关联单号或阶段、凭证备注。</p><button id="parseDrafts">生成预览</button><form id="postForm" novalidate><div id="pasteRows"></div><label>共用凭证（可选，单个最大 8 MB）<input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.pdf" id="batchFiles"></label><label><input type="checkbox" id="allowDup"> 允许导入重复记录（默认拦截重复）</label><div class="actions"><button type="button" onclick="pasteDialog.close()">关闭</button><button type="submit" class="primary" id="postDrafts" disabled>确认入账</button></div></form></dialog><dialog id="paypalDialog" style="width:min(900px,94vw);max-height:88vh;overflow:auto"><h2>导入 PayPal 对账单</h2><p>上传 PayPal 导出的活动 CSV（Activity）。只导入状态为 Completed 的记录，按日期 + 金额 + 币种自动匹配已有流水；已匹配的不重复导入。导入的记录为“未核对”，请在流水中核对后修改费用类型。</p><label>记入项目 <select id="paypalProject"></select></label> <label>CSV 文件 <input type="file" accept=".csv" id="paypalFile"></label><div id="paypalPreview" class="paypal-preview"></div><div class="actions"><button type="button" onclick="paypalDialog.close()">关闭</button><button type="button" class="primary" id="paypalImport" disabled>导入未匹配的记录</button></div></dialog><dialog id="confirmDlg" style="width:min(440px,92vw)"><p id="confirmMsg"></p><div class="actions"><button id="confirmNo">取消</button><button id="confirmYes" class="primary">确认</button></div></dialog><dialog id="dlg"><form id="form"><h2 id="title"></h2><div id="fields" class="fields"></div><div class="actions"><button type="button" onclick="dlg.close()">取消</button><button class="primary">保存</button></div></form></dialog><script>
+// ---- TradeLedger 部署配置（部署时填写，见 README） ----
+// googleClientId：Google Cloud 控制台创建的 OAuth 客户端 ID（Web application 类型），
+//   须与 Cloudflare Worker 的 GOOGLE_CLIENT_ID 环境变量一致；留空时登录按钮不可用。
+// ownerEmail 不再写在这里：审计记录里的操作人取自登录凭证里的邮箱（见 OWNER_EMAIL）。
+const CONFIG={googleClientId:''};
+const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=n=>(n/100).toLocaleString('zh-CN',{minimumFractionDigits:2}),types=['客户货款','模具费','样品费','寄样运费','玻璃厂付款','工艺费用','物流费用','其他成本'],curr=['USD','CNY','EUR','GBP','AED'],statuses=['待收款','已收款','待付款','已付款'],key='trade-ledger-v1';
+let db={p:[],e:[],audit:[]},pid='',tab=0,f={},rawSummary='',lastRows=[];
+let statusFilter='';
+let navPage=0; // 四页式 ERP：0 工作台 / 1 资金流水 / 2 报表分析 / 3 档案与备份，默认工作台。
+let fxHist={},fxHistBusy=new Set(); // 历史参考汇率缓存：日期 → {rate, date} 或 null（取不到）；取不到不编造。
+let token='', revision=0, lastBook='';
+let fxRate=null,fxRateDate='',fxRateTried=false,snapshots=[],paypalRows=[],paypalProjectId='';
+// ---- 结汇 / 本位币 / 审计（改版新增） ----
+// 审计记录里的操作人：取自登录凭证（Google ID token）里的邮箱，服务端已校验；
+// 不在代码里写死任何邮箱。未登录时为空。
+let OWNER_EMAIL='';
+function emailFromToken(t){try{const p=JSON.parse(atob(String(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return typeof p.email==='string'?p.email:''}catch{return ''}}
+const fxStatusOf=e=>(e.c==='USD'&&e.s==='已收款')?(e.fx?.status||'待结汇'):'';
+const wireIdOf=e=>e.fx?.wireId||e.id;
+function wireGroup(wid){return db.e.filter(x=>!x.deleted&&x.c==='USD'&&x.s==='已收款'&&x.fx&&x.fx.wireId===wid)}
+function wirePrimary(wid){return db.e.find(x=>x.id===wid)||wireGroup(wid).find(x=>x.fx&&x.fx.rmb!=null)||null}
+function wireRmb(wid){const p=wirePrimary(wid);return p&&p.fx?p.fx.rmb||0:0}
+function wireReceived(wid){const p=wirePrimary(wid);return p&&p.fx?p.fx.received||0:0}
+function wireTotal(wid){return wireGroup(wid).reduce((a,x)=>a+x.n,0)}
+// 本位币口径：已结汇美元按结汇人民币计入，待结汇与持有未结汇美元不折算、单独列示；USD 付款不折算。
+function cnyView(rows){let received=0,paid=0,pendRecv=0,pendPay=0,pendingUsd=0,heldUsd=0,usdPaid=0;const seen=new Set();for(const e of rows){if(e.c==='CNY'){if(e.s==='已收款')received+=e.n;else if(e.s==='已付款')paid+=e.n;else if(e.s==='待收款')pendRecv+=e.n;else if(e.s==='待付款')pendPay+=e.n}else if(e.c==='USD'&&e.s==='已收款'){const st=fxStatusOf(e);if(st==='已结汇'){const wid=wireIdOf(e);if(!seen.has(wid)){seen.add(wid);received+=wireRmb(wid)}}else if(st==='不结汇')heldUsd+=e.n;else pendingUsd+=e.n}else if(e.s==='已付款')usdPaid+=e.n}return{received,paid,balance:received-paid,pendingUsd,heldUsd,pendRecv,pendPay,usdPaid,expected:received+pendRecv-paid-pendPay}}
+// 参考汇率（Frankfurter，免费、无需 key）：仅作展示，不影响任何账面数字；拉取失败时静默隐藏。
+async function loadFxRate(){
+  if(fxRateTried)return;fxRateTried=true;
+  try{
+    const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),5000);
+    const r=await fetch('https://api.frankfurter.dev/v1/latest?from=USD&to=CNY',{signal:ctl.signal});
+    clearTimeout(to);
+    if(!r.ok)return;
+    const j=await r.json();
+    if(j&&j.rates&&typeof j.rates.CNY==='number'){fxRate=j.rates.CNY;fxRateDate=j.date||'';render();}
+  }catch{/* 静默隐藏 */}
+}
+function refCnyText(usdCents){if(!fxRate)return '';return ' ≈ ¥'+money(Math.round(usdCents*fxRate))+'（参考价，汇率 '+fxRate.toFixed(4)+'，'+(fxRateDate||'')+'）'}
+// 距收款天数（账龄），仅用于展示。
+function ageDays(d){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');if(!m)return null;const t=new Date(+m[1],+m[2]-1,+m[3]);const now=new Date();now.setHours(0,0,0,0);return Math.max(0,Math.floor((now-t)/86400000))}
+// 项目状态：旧项目无此字段时默认进行中。
+const statusOf=p=>p.status||'进行中';
+// 待收款 = 订单总额 − 累计已收（同币种）；待付款 = 采购总额 − 累计已付（同币种）。总额留空表示不跟踪。
+function pendingOf(p){
+  const rows=db.e.filter(e=>!e.deleted&&e.p===p.id);
+  const sum=(s,c)=>rows.filter(e=>e.s===s&&e.c===c).reduce((a,e)=>a+e.n,0);
+  const pr=(p.orderTotal>0&&p.orderCurr)?{curr:p.orderCurr,total:p.orderTotal,got:sum('已收款',p.orderCurr),pend:p.orderTotal-sum('已收款',p.orderCurr)}:null;
+  const pp=(p.buyTotal>0&&p.buyCurr)?{curr:p.buyCurr,total:p.buyTotal,got:sum('已付款',p.buyCurr),pend:p.buyTotal-sum('已付款',p.buyCurr)}:null;
+  return {pr,pp};
+}
+function pendLine(x,label,cls){if(!x)return '';const done=x.pend<=0;return '<small class="'+(done?'pend-ok':cls)+'">'+label+' '+x.curr+' '+money(Math.max(0,x.pend))+(done?'（已'+(label==='待收款'?'收清':'付清')+'）':'')+'</small>'}
+function audit(action,detail){db.audit=db.audit||[];db.audit.unshift({ts:new Date().toISOString(),user:OWNER_EMAIL,action,detail});if(db.audit.length>500)db.audit.length=500}
+function entryLabel(e){return getP(e.p).name+' · '+e.date+' · '+e.t+' · '+e.c+' '+money(e.n)}
+function fxCell(e){if(e.c!=='USD'||e.s!=='已收款')return '<span class="sub">—</span>';const st=fxStatusOf(e);if(st==='不结汇')return '<span class="badge b-grey">不结汇</span>';if(st!=='已结汇'){const age=ageDays(e.date);return '<span class="badge b-amber">待结汇</span>'+(age!=null?'<br><span class="sub">已 '+age+' 天</span>':'')+(age!=null&&age>30?'<br><span class="badge b-red">超 30 天</span>':'')}const wid=wireIdOf(e);if(wid!==e.id)return '<span class="badge b-green">已结汇</span><br><span class="sub">同笔汇款</span>';const g=wireGroup(wid);return '<span class="badge b-green">已结汇</span><br><span class="sub">¥'+money(wireRmb(wid))+' · '+(e.fx.date||'').slice(5)+(g.length>1?'（整笔）':'')+'</span>'}
+function grossSub(e){if(e.gross==null||e.gross<=e.n)return '';const fee=e.gross-e.n;return '<br><span class="sub">实付 '+e.c+' '+money(e.gross)+' · 手续费 '+e.c+' '+money(fee)+'</span>'}
+function fxAmountSub(e){if(e.c!=='USD'||e.s!=='已收款'||fxStatusOf(e)!=='已结汇')return '';const wid=wireIdOf(e);if(wid!==e.id)return '';const g=wireGroup(wid);if(g.length<2)return '';return '<br><span class="sub">整笔汇款 USD '+money(wireTotal(wid))+'，实收 '+money(wireReceived(wid))+'</span>'}
+function fxText(e){const st=fxStatusOf(e);if(!st)return '';if(st==='已结汇'){const wid=wireIdOf(e);return wid===e.id?' · 已结汇 ¥'+money(wireRmb(wid)):' · 已结汇（同笔汇款）'}if(st==='不结汇')return ' · 不结汇';const age=ageDays(e.date);return ' · 待结汇'+(age!=null?' · 已 '+age+' 天'+(age>30?'（超 30 天）':''):'')}
+const main=document.querySelector('main');
+// ---- 记住登录：凭证只存浏览器本地（localStorage），刷新后自动复用；ID token 约 1 小时过期 ----
+const TOKEN_KEY='tl_token';
+function storedToken(){try{return localStorage.getItem(TOKEN_KEY)||''}catch{return ''}}
+function storeToken(t){try{localStorage.setItem(TOKEN_KEY,t)}catch{}}
+function clearStoredToken(){try{localStorage.removeItem(TOKEN_KEY)}catch{}}
+function enterLedger(result){
+  db=result.book;db.audit=db.audit||[];revision=result.rev;lastBook=JSON.stringify(db);render();
+  document.getElementById('login').hidden=true;main.hidden=false;
+  loadFxRate();loadSnapshots();
+}
+async function requestBook(method,body){
+  const result=await fetch('/api/book',{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+  if(!result.ok){
+    // 401 且失败的凭证正是已存的那张时，清掉它，避免脏凭证残留；用错账号点登录导致的 401 不动已存凭证。
+    if(result.status===401){try{if(storedToken()&&storedToken()===token)clearStoredToken()}catch{}}
+    throw Error(result.status===409?'其他设备已修改，请刷新后重新编辑。':result.status===401?'登录无效，请重新登录。':'操作失败（'+result.status+'）');
+  }
+  return result.json();
+}
+async function signIn(response){
+  token=response.credential;
+  try{
+    const result=await requestBook('GET');
+    const em=emailFromToken(response.credential);if(em)OWNER_EMAIL=em;
+    enterLedger(result);
+    storeToken(token); // 只有验证成功后才存：错账号的凭证不会被存下来。
+  }catch(error){token='';document.getElementById('status').textContent=error.message}
+}
+// 刷新后用已存凭证直接进台账；失效时尝试 Google 静默发新凭证，拿不到也不阻塞登录按钮。
+async function restoreSession(){
+  const saved=storedToken();
+  if(!saved)return;
+  token=saved;
+  try{
+    const result=await requestBook('GET');
+    const em=emailFromToken(saved);if(em)OWNER_EMAIL=em;
+    enterLedger(result);
+  }catch(error){
+    token='';
+    if(window.google&&google.accounts&&google.accounts.id){try{google.accounts.id.prompt()}catch{}}
+  }
+}
+window.onload=()=>{
+  if(window.google){
+    if(!CONFIG.googleClientId){
+      document.getElementById('status').textContent='未配置 Google OAuth 客户端 ID：请按 README 填写页面顶部的 CONFIG.googleClientId（须与 Worker 的 GOOGLE_CLIENT_ID 环境变量一致）。';
+    }else{
+      google.accounts.id.initialize({client_id:CONFIG.googleClientId,callback:signIn,auto_select:true});
+      google.accounts.id.renderButton(document.getElementById('googleButton'),{theme:'outline',size:'large'});
+    }
+  }else{
+    document.getElementById('status').textContent='Google 登录服务未加载，请检查网络后刷新。';
+  }
+  restoreSession();
+};
+async function save(){
+  main.inert=true;
+  try{
+    render(); // 乐观渲染：本地已改完，先让视图更新；PUT 完成后再渲染一次确认
+    const result=await requestBook('PUT',{rev:revision,book:db});revision=result.rev;lastBook=JSON.stringify(db);
+    render();document.getElementById('notice').textContent='已保存到云端';
+    loadSnapshots();
+  }catch(error){if(lastBook)db=JSON.parse(lastBook);if(!getP(pid))pid='';render();alert(error.message)}
+  finally{main.inert=false}
+}
+// ---- 自动快照（每次保存成功后服务端自动创建，保留最近 30 份，含凭证原件） ----
+async function loadSnapshots(){
+  try{
+    const r=await fetch('/api/snapshots',{headers:{Authorization:'Bearer '+token}});
+    if(!r.ok)throw 0;
+    const j=await r.json();
+    snapshots=j.snapshots||[];
+    renderSnapshots();
+  }catch{const el=$('snapList');if(el)el.innerHTML='<p>快照列表加载失败（不影响记账）。</p>';const sm=$('snapSummary');if(sm)sm.textContent='加载失败'}
+}
+function toggleCollapse(id){const s=document.getElementById(id);if(s)s.classList.toggle('collapsed')}
+function renderSnapshots(){
+  const el=$('snapList');if(!el)return;
+  const sm=$('snapSummary');if(sm)sm.textContent=snapshots.length?('最新 rev '+Math.max(...snapshots.map(s=>s.rev))+'，共 '+snapshots.length+' 份'):'暂无快照';
+  if(!snapshots.length){el.innerHTML='<p>暂无快照。每次保存成功后会自动创建快照。</p>';return}
+  el.innerHTML=table(['快照时间','账本版本','项目','流水','操作'],snapshots.map(s=>[esc(String(s.created_at).slice(0,19).replace('T',' ')),'rev '+s.rev,s.projects,s.entries,'<button onclick="restoreSnapshot('+s.id+')">恢复到此快照</button>']))+'<p><small>恢复前会自动为当前账本创建一份快照，恢复后如需撤销可再恢复回来。</small></p>';
+}
+async function snapshotNow(){
+  try{
+    const r=await fetch('/api/snapshots',{method:'POST',headers:{Authorization:'Bearer '+token}});
+    if(!r.ok)throw 0;
+    await loadSnapshots();
+    $('notice').textContent='已创建快照';
+  }catch{alert('创建快照失败')}
+}
+async function restoreSnapshot(id){
+  if(!(await confirmDialog('将账本恢复到该快照（恢复前会自动保存当前账本为新快照）。继续？')))return;
+  try{
+    const r=await fetch('/api/snapshots/'+id+'/restore',{method:'POST',headers:{Authorization:'Bearer '+token}});
+    if(!r.ok)throw 0;
+    const j=await r.json();
+    const book=await requestBook('GET');
+    db=book.book;db.audit=db.audit||[];revision=book.rev;lastBook=JSON.stringify(db);
+    render();await loadSnapshots();
+    $('notice').textContent='已恢复到快照（rev '+j.rev+'）';
+  }catch(error){alert('恢复失败：'+(error&&error.message||''))}
+}
+function backup(){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));
+  a.download='trade-ledger-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);
+}
+restoreFile.onchange=async()=>{
+  const file=restoreFile.files[0];restoreFile.value='';if(!file)return;
+  try{
+    const book=JSON.parse(await file.text());
+    if(!Array.isArray(book.p)||!Array.isArray(book.e))throw Error('文件格式不正确');
+    if(!(await confirmDialog('将用备份中的 '+book.p.length+' 个项目、'+book.e.length+' 笔流水替换当前账本。继续？')))return;
+    await restoreReceipts(book);db=book;db.audit=db.audit||[];pid='';f={};await save();
+  }catch(error){alert(error.message)}
+};
+const fileTypes='.jpg,.jpeg,.png,.gif,.webp,.pdf';
+async function receiptRequest(id, file){
+  if(!/^[a-f0-9]{64}$/.test(id))throw Error('凭证编号无效');
+  const response=await fetch('/api/receipts/'+id,{method:file?'PUT':'GET',headers:{Authorization:'Bearer '+token},body:file});
+  if(!response.ok)throw Error(response.status===415?'请选择 JPG、PNG、GIF、WebP 或 PDF 文件。':'凭证读取或上传失败（'+response.status+'）');
+  return response;
+}
+async function uploadReceipt(file){
+  if(file.size>8*1048576)throw Error('每个凭证文件最大 8 MB。');
+  const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+  const id=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+  await receiptRequest(id,file);
+  return {id,name:file.name};
+}
+function receiptButtons(entry){
+  return (entry?.receipts||[]).map(item=>'<button type="button" data-id="'+esc(item.id)+'" data-name="'+esc(item.name)+'" onclick="previewReceipt(this)">查看凭证 · '+esc(item.name)+'</button>').join(' ');
+}
+async function previewReceipt(button){
+  const dialog=document.getElementById('receiptViewer'), frame=document.getElementById('receiptContent');
+  document.getElementById('receiptTitle').textContent=button.dataset.name;
+  frame.textContent='正在加载…';dialog.showModal();
+  const current=Symbol();dialog.activeReceipt=current;
+  try{
+    const blob=await (await receiptRequest(button.dataset.id)).blob();
+    if(!dialog.open || dialog.activeReceipt!==current)return;
+    const url=URL.createObjectURL(blob);
+    dialog.onclose=()=>{frame.replaceChildren();URL.revokeObjectURL(url)};
+    const media=document.createElement(blob.type==='application/pdf'?'iframe':'img');
+    media.src=url;media.title=button.dataset.name;
+    media.style.cssText=blob.type==='application/pdf'?'width:100%;height:65vh;border:0':'max-width:100%;max-height:65vh;object-fit:contain';
+    const download=document.createElement('a');download.href=url;download.download=button.dataset.name;download.textContent='下载原件';
+    frame.replaceChildren(media,document.createElement('br'),download);
+  }catch(error){if(dialog.activeReceipt===current)frame.textContent=error.message}
+}
+function attachPicker(entry){
+  const label=document.createElement('label');label.textContent='上传凭证（可多选，单个最大 8 MB）';
+  const picker=document.createElement('input');picker.type='file';picker.multiple=true;picker.accept=fileTypes;
+  label.append(picker);$('fields').append(label);
+  const existing=document.createElement('div');existing.innerHTML=receiptButtons(entry);$('fields').append(existing);
+  const form=$('form'),submit=form.onsubmit;
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(!picker.files.length){await submit(event);return}
+    dlg.inert=true;
+    const preventCancel=e=>e.preventDefault();dlg.addEventListener('cancel',preventCancel);
+    try{
+      const items=[...(entry?.receipts||[])];
+      for(const file of picker.files){const item=await uploadReceipt(file);if(!items.some(other=>other.id===item.id&&other.name===item.name))items.push(item)}
+      entryAttachments=items;
+      await submit(event);
+    }catch(error){alert(error.message)}finally{entryAttachments=null;dlg.inert=false;dlg.removeEventListener('cancel',preventCancel)}
+  };
+}
+let entryAttachments=null;
+async function backupReceipts(){
+  try{
+    const book=structuredClone(db),files={};
+    for(const entry of book.e)for(const item of entry.receipts||[]){
+      if(files[item.id])continue;
+      const blob=await (await receiptRequest(item.id)).blob();
+      files[item.id]=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)});
+    }
+    const a=document.createElement('a');a.download='trade-ledger-'+new Date().toISOString().slice(0,10)+'.json';
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({...book,receiptFiles:files})],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);
+  }catch(error){alert('完整备份失败：'+error.message)}
+}
+async function restoreReceipts(book){
+  const seen=new Set();
+  for(const entry of book.e)for(const item of entry.receipts||[]){
+    if(seen.has(item.id))continue;
+    const encoded=book.receiptFiles?.[item.id];
+    if(typeof encoded!=='string'||!/^data:(image\/(jpeg|png|gif|webp)|application\/pdf);base64,/.test(encoded))throw Error('备份缺少凭证原件');
+    const blob=await (await fetch(encoded)).blob();
+    await receiptRequest(item.id,blob);seen.add(item.id);
+  }
+  delete book.receiptFiles;
+}
+
+// 危险操作两步确认：第一次点击进入待确认状态（按钮变红、5 秒内有效），第二次点击才执行。
+// 原生 confirm() 在自动化里会被默认驳回，且真人也容易误点，全部改走页内确认。
+function confirmAction(btn,label,fn){
+  if(btn.dataset.armed==='1'){delete btn.dataset.armed;btn.classList.remove('armed');btn.textContent=btn.dataset.origText||btn.textContent;clearTimeout(btn._armTimer);fn();return}
+  btn.dataset.origText=btn.textContent;btn.dataset.armed='1';btn.classList.add('armed');btn.textContent=label;
+  btn._armTimer=setTimeout(()=>{if(btn.dataset.armed==='1'){delete btn.dataset.armed;btn.classList.remove('armed');btn.textContent=btn.dataset.origText;}},5000);
+}
+// 页内确认对话框（用于没有按钮可“武装”的场景，如恢复备份、重新解析、确认入账）。
+function confirmDialog(msg){
+  return new Promise(res=>{
+    $('confirmMsg').textContent=msg;
+    const d=$('confirmDlg');
+    const done=v=>{d.close();$('confirmYes').onclick=null;$('confirmNo').onclick=null;d.oncancel=null;res(v)};
+    $('confirmYes').onclick=()=>done(true);
+    $('confirmNo').onclick=()=>done(false);
+    d.oncancel=()=>done(false);
+    d.showModal();
+  });
+}
+function removeEntry(id){
+  const entry=db.e.find(row=>row.id===id);
+  if(!entry)return;
+  if(entry.ok==='已核对'){alert('这笔流水已核对并锁定，请先取消核对再删除。');return}
+  entry.deleted=true;entry.deletedAt=new Date().toISOString();
+  audit('删除流水',entryLabel(entry));
+  save();
+}
+function restoreEntry(id){
+  const entry=db.e.find(row=>row.id===id);
+  if(!entry)return;
+  entry.deleted=false;delete entry.deletedAt;delete entry.deletedByProject;
+  audit('恢复流水',entryLabel(entry));
+  save();
+}
+function purgeEntry(id){
+  const entry=db.e.find(row=>row.id===id);
+  if(!entry)return;
+  audit('彻底删除流水',entryLabel(entry));
+  db.e=db.e.filter(row=>row.id!==id);
+  save();
+}
+function unlockEntry(id){
+  const entry=db.e.find(row=>row.id===id);
+  if(!entry)return;
+  entry.ok='未核对';
+  audit('取消核对',entryLabel(entry));
+  save();
+}
+function removeProject(){
+  const project=getP(pid);
+  if(!project)return;
+  const count=db.e.filter(row=>row.p===pid&&!row.deleted).length;
+  const now=new Date().toISOString();
+  project.deleted=true;project.deletedAt=now;
+  db.e.forEach(row=>{if(row.p===pid&&!row.deleted){row.deleted=true;row.deletedAt=now;row.deletedByProject=pid}});
+  audit('删除项目',project.name+' · '+count+' 笔流水');
+  pid=''; f={}; tab=0;
+  save();
+}
+function restoreProject(id){
+  const project=getP(id);
+  if(!project)return;
+  project.deleted=false;delete project.deletedAt;
+  db.e.forEach(row=>{if(row.deletedByProject===id){row.deleted=false;delete row.deletedAt;delete row.deletedByProject}});
+  audit('恢复项目',project.name);
+  save();
+}
+function purgeProject(id){
+  const project=getP(id);
+  if(!project)return;
+  const count=db.e.filter(row=>row.p===id).length;
+  audit('彻底删除项目',project.name+' · '+count+' 笔流水');
+  db.e=db.e.filter(row=>row.p!==id);
+  db.p=db.p.filter(row=>row.id!==id);
+  pid=''; f={}; tab=0;
+  save();
+}
+function renderBin(){
+  const delEntries=db.e.filter(e=>e.deleted).sort((a,b)=>String(b.deletedAt||'').localeCompare(String(a.deletedAt||'')));
+  const delProjects=db.p.filter(p=>p.deleted);
+  let html='';
+  if(delProjects.length)html+='<h3>已删除的项目</h3>'+table(['项目','客户','删除时间','操作'],delProjects.map(p=>[esc(p.name),esc(p.client),esc(String(p.deletedAt||'').slice(0,16).replace('T',' ')),'<button onclick="restoreProject(\''+p.id+'\')">恢复项目</button> <button onclick="confirmAction(this,\'确认彻底删除？\',()=>purgeProject(\''+p.id+'\'))">彻底删除</button>']));
+  html+=delEntries.length?'<h3>已删除的流水</h3>'+table(['日期 / 项目','费用类型','状态','金额','往来方','操作'],delEntries.map(e=>[esc(e.date)+'<br><small>'+esc(getP(e.p)?getP(e.p).name:'')+'</small>',esc(e.t),'<span class="pill">'+e.s+'</span>','<b>'+e.c+' '+money(e.n)+'</b>',esc(e.party),'<button onclick="restoreEntry(\''+e.id+'\')">恢复</button> <button onclick="confirmAction(this,\'确认彻底删除？\',()=>purgeEntry(\''+e.id+'\'))">彻底删除</button>'])):'<p>回收站为空。</p>';
+  return html;
+}
+// ---- 到期提醒（工作台）：只列 7 天内到期与已逾期的项目；金额结清或改掉日期后不再提醒 ----
+// 到期日距今天的天数：负数=已逾期，0=今天到期；日期无效返回 null。
+function dueDaysLeft(dateStr){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr||'');
+  if(!m)return null;
+  const due=new Date(+m[1],+m[2]-1,+m[3]);
+  const now=new Date();now.setHours(0,0,0,0);
+  return Math.round((due-now)/86400000);
+}
+function dueRemindersHtml(){
+  const items=[];
+  for(const p of db.p.filter(x=>!x.deleted)){
+    const {pr,pp}=pendingOf(p);
+    if(p.recvDue&&pr&&pr.pend>0){const d=dueDaysLeft(p.recvDue);if(d!=null&&d<=7)items.push({p,kind:'待收款',curr:pr.curr,amt:pr.pend,due:p.recvDue,d});}
+    if(p.payDue&&pp&&pp.pend>0){const d=dueDaysLeft(p.payDue);if(d!=null&&d<=7)items.push({p,kind:'待付款',curr:pp.curr,amt:pp.pend,due:p.payDue,d});}
+  }
+  items.sort((a,b)=>a.d-b.d);
+  if(!items.length)return '<p><small>暂无 7 天内到期或已逾期的收付款（需在项目档案里填写收款到期日 / 付款到期日才会提醒）。</small></p>';
+  const state=d=>d<0?'<b class="stale">已逾期 '+(-d)+' 天</b>':d===0?'<b class="stale">今天到期</b>':'<b class="pend-recv">还剩 '+d+' 天</b>';
+  return '<h3>到期提醒</h3>'+table(['项目','事项','金额','到期日','状态'],items.map(it=>[esc(it.p.name),it.kind,it.curr+' '+money(it.amt),esc(it.due),state(it.d)]))+'<p><small>只列出 7 天内到期与已逾期的项目；金额结清或改掉日期后不再提醒。</small></p>';
+}
+// ---- 应收账龄分析（报表分析）：待结汇美元按收款日期到今天分档；持有未结汇不计入账龄 ----
+// 待收款按项目列出金额与币种，不分档（没有约定到期日，不编账龄）。
+function renderAging(rows){
+  const buckets=[{label:'0–30天',min:0,max:30,n:0,usd:0},{label:'31–60天',min:31,max:60,n:0,usd:0},{label:'61–90天',min:61,max:90,n:0,usd:0},{label:'90天以上',min:91,max:Infinity,n:0,usd:0}];
+  let heldN=0,heldUsd=0,noDate=0;
+  for(const e of rows){
+    if(e.c!=='USD'||e.s!=='已收款')continue;
+    const st=fxStatusOf(e);
+    if(st==='不结汇'){heldN++;heldUsd+=e.n;continue}
+    if(st!=='待结汇')continue;
+    const age=ageDays(e.date);
+    if(age==null){noDate++;continue}
+    const b=buckets.find(b=>age>=b.min&&age<=b.max);
+    b.n++;b.usd+=e.n;
+  }
+  const totN=buckets.reduce((a,b)=>a+b.n,0),totUsd=buckets.reduce((a,b)=>a+b.usd,0);
+  const cnyCell=usd=>!usd?'—':fxRate?('¥'+money(Math.round(usd*fxRate))+'<br><span class="sub">含参考折算</span>'):'—';
+  let html='<p><small>待结汇美元按收款日期到今天分档；只统计当前筛选下的已收款。持有未结汇（不结汇）不计入账龄。</small></p>';
+  html+=table(['账龄档','笔数','金额 USD','本位币参考折算'],[...buckets.map(b=>[b.label,String(b.n),'USD '+money(b.usd),cnyCell(b.usd)]),['<b>合计</b>','<b>'+totN+'</b>','<b>USD '+money(totUsd)+'</b>','<b>'+(fxRate?'¥'+money(Math.round(totUsd*fxRate)):'—')+'</b>']]);
+  if(heldN)html+='<p><small>另有持有未结汇（不结汇）USD '+money(heldUsd)+'（'+heldN+' 笔），不计入账龄。</small></p>';
+  if(noDate)html+='<p><small>另有 '+noDate+' 笔无有效收款日期，未计入账龄。</small></p>';
+  const live=db.p.filter(x=>!x.deleted&&(!pid||x.id===pid));
+  const pendRows=[];
+  for(const p of live){const {pr}=pendingOf(p);if(pr&&pr.pend>0)pendRows.push([esc(p.name),esc(p.client),pr.curr+' '+money(pr.pend)]);}
+  html+='<h3 style="margin-top:16px">待收款（按项目，不分档）</h3>';
+  html+=pendRows.length?table(['项目','客户','待收款'],pendRows):'<p>暂无待收款。</p>';
+  html+='<p><small>待收款没有约定到期日，不编账龄；到期提醒见工作台（需填写收款到期日）。</small></p>';
+  return html;
+}
+// ---- 汇率损益（报表分析，参考口径，不进账面结余） ----
+// 已实现差异 = 实际结汇人民币 − 按收款当日参考汇率折算的人民币（同笔汇款多笔分摊沿用按金额比例规则）；
+// 未实现浮动 = 当前参考价折算 − 收款当日参考价折算。历史汇率用 Frankfurter 免费接口按收款日期取，
+// 周末/节假日接口返回上一个工作日的汇率并注明实际日期；取不到的显示“—”，不编造汇率。
+async function loadFxHistory(dates){
+  const need=[...new Set(dates)].filter(d=>d&&!(d in fxHist)&&!fxHistBusy.has(d));
+  if(!need.length)return;
+  need.forEach(d=>fxHistBusy.add(d));
+  let changed=false;
+  for(const d of need){
+    try{
+      const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),5000);
+      const r=await fetch('https://api.frankfurter.dev/v1/'+d+'?from=USD&to=CNY',{signal:ctl.signal});
+      clearTimeout(to);
+      if(!r.ok){fxHist[d]=null;continue}
+      const j=await r.json();
+      if(j&&j.rates&&typeof j.rates.CNY==='number'){fxHist[d]={rate:j.rates.CNY,date:j.date||d};changed=true;}
+      else fxHist[d]=null;
+    }catch{fxHist[d]=null}
+    fxHistBusy.delete(d);
+  }
+  if(changed)render();
+}
+function ensureFxHistory(rows){
+  const dates=[];
+  for(const e of rows){if(e.c==='USD'&&e.s==='已收款')dates.push(e.date);}
+  if(dates.length)loadFxHistory(dates);
+}
+function renderFxGL(rows){
+  const settled=db.e.filter(e=>!e.deleted&&e.c==='USD'&&e.s==='已收款'&&fxStatusOf(e)==='已结汇');
+  const wids=[...new Set(settled.map(e=>wireIdOf(e)))];
+  const wires=wids.map(wid=>({wid,prim:wirePrimary(wid)})).filter(w=>w.prim&&w.prim.fx&&w.prim.fx.rmb!=null);
+  wires.sort((a,b)=>String(b.prim.fx.date||'').localeCompare(String(a.prim.fx.date||'')));
+  let html='<p><small>汇率损益为参考口径：已实现差异按收款当日参考汇率与实际结汇人民币比较；未实现浮动按当前参考汇率与收款当日参考汇率比较；不计入账面结余。历史汇率为 Frankfurter 免费接口按收款日期取；取不到的显示“—”，不编造汇率。</small></p>';
+  html+='<h3>已实现汇兑差异（已结汇）</h3>';
+  if(!wires.length)html+='<p>暂无结汇记录。</p>';
+  else{
+    let totDiff=0,totRef=0,totDiffOk=true;
+    const body=wires.map(({wid,prim})=>{
+      const members=wireGroup(wid);
+      const total=wireTotal(wid),rmb=wireRmb(wid);
+      let refSum=0,allOk=true;const rates=new Set();
+      for(const e of members){
+        const h=fxHist[e.date];
+        if(!h){allOk=false;continue}
+        rates.add(h.rate);
+        refSum+=Math.round(e.n*h.rate);
+      }
+      const diff=allOk?rmb-refSum:null;
+      if(diff!=null){totDiff+=diff;totRef+=refSum}else totDiffOk=false;
+      const rateCell=rates.size===1?[...rates][0].toFixed(4):(rates.size>1?'多日':'—');
+      const diffCell=diff==null?'—':(diff>=0?'+':'')+'¥'+money(diff);
+      return [esc(prim.fx.date||''),'USD '+money(total),'¥'+money(rmb),rateCell,allOk?('¥'+money(refSum)):'—',diffCell];
+    });
+    body.push(['<b>合计</b>','','<b>¥'+money(wires.reduce((a,w)=>a+wireRmb(w.wid),0))+'</b>','',totDiffOk?('<b>¥'+money(totRef)+'</b>'):'—',totDiffOk?('<b>'+(totDiff>=0?'+':'')+'¥'+money(totDiff)+'</b>'):'—']);
+    html+=table(['结汇日期','汇款总额 USD','实际结汇人民币','收款当日参考汇率','按当日参考汇率折算','已实现汇兑差异'],body);
+  }
+  html+='<h3 style="margin-top:16px">未实现浮动（未结汇与持有未结汇）</h3>';
+  const open=rows.filter(e=>e.c==='USD'&&e.s==='已收款'&&(fxStatusOf(e)==='待结汇'||fxStatusOf(e)==='不结汇')).sort((a,b)=>b.date.localeCompare(a.date));
+  if(!open.length)html+='<p>暂无未结汇美元。</p>';
+  else{
+    let totFloat=0,totOk=true;
+    const body=open.map(e=>{
+      const h=fxHist[e.date];
+      const hist=h?Math.round(e.n*h.rate):null;
+      const cur=fxRate?Math.round(e.n*fxRate):null;
+      const fl=(hist!=null&&cur!=null)?cur-hist:null;
+      if(fl!=null)totFloat+=fl;else totOk=false;
+      const rateCell=h?h.rate.toFixed(4)+(h.date&&h.date!==e.date?'（'+h.date+'）':''):'—';
+      return [esc(e.date+' · '+e.t),fxStatusOf(e),'USD '+money(e.n),rateCell,hist!=null?('¥'+money(hist)):'—',cur!=null?('¥'+money(cur)):'—',fl==null?'—':(fl>=0?'+':'')+'¥'+money(fl)];
+    });
+    body.push(['<b>合计</b>','','<b>USD '+money(open.reduce((a,e)=>a+e.n,0))+'</b>','','','','<b>'+(totOk?(totFloat>=0?'+':'')+'¥'+money(totFloat):'—')+'</b>']);
+    html+=table(['流水','结汇状态','金额 USD','收款当日参考汇率','按当日参考汇率折算','按当前参考汇率折算','未实现浮动'],body);
+    if(!fxRate)html+='<p><small>当前参考汇率未加载，未实现浮动暂未折算。</small></p>';
+  }
+  return html;
+}
+// ---- 项目档案管理（档案与备份）：项目一览 + 编辑 / 删除 / 新建 ----
+function renderProjMgmt(){
+  const live=db.p.filter(x=>!x.deleted);
+  if(!live.length)return '<p>暂无项目。</p>';
+  return table(['项目','客户','国家','状态','订单总额','采购总额','待收款','待付款','收款到期日','付款到期日','操作'],live.map(p=>{
+    const {pr,pp}=pendingOf(p);
+    return [esc(p.name),esc(p.client),esc((p.country||'').trim())||'—',statusOf(p),
+      pr?(pr.curr+' '+money(pr.total)):'—',pp?(pp.curr+' '+money(pp.total)):'—',
+      pr&&pr.pend>0?(pr.curr+' '+money(pr.pend)):'—',pp&&pp.pend>0?(pp.curr+' '+money(pp.pend)):'—',
+      esc(p.recvDue||'—'),esc(p.payDue||'—'),
+      '<button onclick="pid=\''+p.id+'\';projectForm(true)">编辑</button> <button onclick="pid=\''+p.id+'\';confirmAction(this,\'确认删除项目？\',()=>removeProject())">删除</button>'];
+  }));
+}
+function selectP(id){pid=id;render()}
+function goPage(n){navPage=n;render()}
+function table(head,rows){return '<table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((x,i)=>'<td data-label="'+esc(String(head[i]??'').replace(/<[^>]+>/g,''))+'">'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function options(vals,current){return vals.map(v=>'<option '+(v===current?'selected':'')+'>'+esc(v)+'</option>').join('')}
+const getP=id=>db.p.find(x=>x.id===id),direction=e=>e.s.includes('收')?'收入':'支出';
+// 当前筛选下的流水：渲染与导出共用同一份，导出不再读缓存的 rawSummary。
+function currentRows(){return db.e.filter(e=>!e.deleted&&(!pid||e.p===pid)&&Object.entries(f).every(([k,v])=>!v||(k==='client'?getP(e.p).client:k==='dir'?direction(e):e[k])===v)).sort((a,b)=>b.date.localeCompare(a.date))}
+function summaryScopeText(){const parts=[pid?(getP(pid)?('项目='+getP(pid).name):'项目=（已选）'):'项目=全部项目'];if(f.c)parts.push('币种='+f.c);if(f.ok)parts.push('核对状态='+f.ok);if(f.t)parts.push('费用类型='+f.t);if(f.dir)parts.push('收支方向='+f.dir);if(f.client)parts.push('客户='+f.client);return '筛选范围：'+parts.join('；')}
+// 汇总唯一计算入口：页面汇总表、本位币带、导出 CSV、复制汇总共用，
+// 保证导出与页面显示永远一致（同一函数、同一批行、点击时现算）。
+function computeSummary(rows){let coins=[...new Set(rows.map(e=>e.c))];let sum=(s,c)=>rows.reduce((a,e)=>a+(e.s===s&&e.c===c?e.n:0),0);const cv=cnyView(rows);let head=['币种','已收款','已付款','待收款','待付款','实际结余','预计结余'];let lines=coins.map(c=>{let [a,b,d,e]=['已收款','已付款','待收款','待付款'].map(s=>sum(s,c));return [c,...[a,b,d,e,a-b,a-b+d-e].map(money)]});lines.push(['<b>CNY 本位币合计</b>',...[cv.received,cv.paid,cv.pendRecv,cv.pendPay,cv.balance,cv.expected].map(v=>'<b>'+money(v)+'</b>')]);const raw=[head,...lines.map(r=>r.map(x=>String(x).replace(/<[^>]+>/g,'')))];return {coins,sum,cv,html:table(head,lines),raw,scope:summaryScopeText()}}
+function render(){let p=getP(pid);if(p&&p.deleted)p=null;let rows=currentRows();lastRows=rows;const sm=computeSummary(rows);let coins=sm.coins,sum=sm.sum;
+$('cards').innerHTML=['已收款','已付款','待收款','待付款'].map((s,i)=>{let list=coins.filter(c=>rows.some(e=>e.s===s&&e.c===c));return '<div class="card"><span class="icon">'+['↙','↗','◷','◴'][i]+'</span>'+s+'<strong class="num">'+(list.map(c=>c+' '+money(sum(s,c))).join('<br>')||'0.00')+'</strong><small>'+rows.filter(e=>e.s===s).length+' 笔流水</small></div>'}).join('');
+const liveProjects=db.p.filter(x=>!x.deleted&&(!statusFilter||statusOf(x)===statusFilter));$('projects').innerHTML=[{id:'',name:'全部项目',client:db.p.filter(x=>!x.deleted).length+' 个项目'},...liveProjects].map(p=>{const {pr,pp}=pendingOf(p);const st=statusOf(p);return '<button class="project '+(pid===p.id?'selected':'')+'" onclick="selectP(\''+p.id+'\')">'+esc(p.name)+'<small>'+esc(p.client)+(st==='已完结'?' · 已完结':'')+'</small>'+pendLine(pr,'待收款','pend-recv')+pendLine(pp,'待付款','pend-pay')+'</button>'}).join('');const cv=sm.cv;const overdue=rows.filter(e=>e.c==='USD'&&e.s==='已收款'&&fxStatusOf(e)==='待结汇'&&(ageDays(e.date)||0)>30);const overdueUsd=overdue.reduce((a,e)=>a+e.n,0);$('cnyband').innerHTML='<div class="cnyband"><div><span>本位币（CNY）口径 · 已收折合</span><br><b>¥'+money(cv.received)+'</b></div><div><span>已付</span><br><b>¥'+money(cv.paid)+'</b></div><div class="hi"><span>项目结余（CNY 口径）</span><br><b>¥'+money(cv.balance)+'</b></div><div><span>待结汇美元</span><br><b>USD '+money(cv.pendingUsd)+'</b>'+(fxRate?'<br><small>'+refCnyText(cv.pendingUsd)+'</small>':'')+'</div>'+(cv.heldUsd?'<div><span>持有未结汇美元</span><br><b>USD '+money(cv.heldUsd)+'</b>'+(fxRate?'<br><small>'+refCnyText(cv.heldUsd)+'</small>':'')+'</div>':'')+(overdue.length?'<div><span>待结汇超 30 天</span><br><b class="stale">USD '+money(overdueUsd)+'</b><br><small>'+overdue.length+' 笔</small></div>':'')+(cv.usdPaid?'<small>另有 USD 付款 '+money(cv.usdPaid)+' 未折算入本位币</small>':'')+'</div>';
+$('pendingband').innerHTML=pendingBandHtml();
+// 四页导航：左侧菜单高亮当前页，只显示当前页；筛选（pid/f/tab）与登录状态不受切页影响。
+document.querySelectorAll('#pagenav button').forEach(b=>b.classList.toggle('active',+b.dataset.page===navPage));
+for(let i=0;i<4;i++){const el=$('page'+['Dash','Journal','Reports','Admin'][i]);if(el)el.hidden=i!==navPage;}
+const dueEl=$('dueReminders');if(dueEl)dueEl.innerHTML=dueRemindersHtml();
+let filters=[['client','客户',[...new Set(liveProjects.map(p=>p.client))]],['dir','收支方向',['收入','支出']],['t','费用类型',types],['c','币种',curr],['ok','核对状态',['已核对','未核对']]];
+$('panel').innerHTML='<div class="row"><h2>'+esc(p?p.name:'全部项目流水')+(p?' <span class="pill">'+statusOf(p)+'</span>':'')+'</h2>'+(p?'<div><button onclick="projectForm(true)">编辑档案</button> <button onclick="confirmAction(this,\'确认删除项目？\',()=>removeProject())">删除项目</button></div>':'<span class="pill">'+rows.length+' 笔记录</span>')+'</div>'+(p?'<div class="details">'+Object.entries(pLabels).map(([k,l])=>'<span>'+l+' · '+esc(p[k])+'</span>').join('')+(p.recvDue?'<span>收款到期日 · '+esc(p.recvDue)+'</span>':'')+(p.payDue?'<span>付款到期日 · '+esc(p.payDue)+'</span>':'')+'</div>'+pendingStripHtml(p):'')+'<div class="tabs">'+['流水明细','收付款时间线','成本明细','回收站','客户汇总','缺凭证','结汇记录'].map((n,i)=>'<button class="'+(i===tab?'on':'')+'" onclick="tab='+i+';render()">'+n+'</button>').join('')+'</div>'+((tab===3||tab===4||tab===6)?'':'<div class="filters">'+filters.map(([k,l,vs])=>'<select aria-label="'+l+'" onchange="f.'+k+'=this.value;render()"><option value="">全部'+l+'</option>'+options(vs,f[k])+'</select>').join('')+'</div>')+'<div class="scroll" id="data"></div>';
+if(tab===3){$('data').innerHTML=renderBin()}
+else if(tab===4){$('data').innerHTML=renderClients()}
+else if(tab===5){$('data').innerHTML=renderMissing(rows)}
+else if(tab===6){$('data').innerHTML=renderSettlements()}
+else{let show=tab===2?rows.filter(e=>direction(e)==='支出'):rows;
+$('data').innerHTML=!show.length?'<p>当前筛选下暂无记录。</p>':tab===1?show.map(e=>'<div class="line"><small>'+esc(e.date)+' · '+esc(getP(e.p).name)+'</small><h3>'+esc(e.t)+' · '+e.s+' '+e.c+' '+money(e.n)+fxText(e)+grossSub(e)+'</h3>'+esc(e.party)+' · '+esc(e.use)+'<p>'+esc(e.ref)+' · '+esc(e.note)+'</p>'+receiptButtons(e)+'</div>').join(''):table(['日期 / 项目','费用类型','产品名称','状态','金额','结汇','往来方','核对 / 操作'],show.map(e=>[esc(e.date)+'<br><small>'+esc(getP(e.p).name)+'</small>',esc(e.t),esc(e.product||'—'),'<span class="pill">'+e.s+'</span>','<b class="'+(direction(e)==='收入'?'pos':'neg')+'">'+e.c+' '+money(e.n)+'</b>'+fxAmountSub(e)+grossSub(e),fxCell(e),esc(e.party),e.ok==='已核对'?'<span class="lock">已核对 · 已锁定</span> <button onclick="confirmAction(this,\'确认取消核对？\',()=>unlockEntry(\''+e.id+'\'))">取消核对</button>':'<button onclick="entryForm(\''+e.id+'\')">'+e.ok+' · 编辑</button> <button onclick="confirmAction(this,\'确认删除？\',()=>removeEntry(\''+e.id+'\'))">删除流水</button>']));}
+$('summary').innerHTML=sm.html;rawSummary=sm.raw;$('scopeNote').textContent=sm.scope;$('plSummary').innerHTML=renderPL();$('stats').innerHTML=renderStats(rows);
+// 报表分析页：账龄、汇率损益、客户汇总、结汇记录；档案与备份页：项目档案管理、缺凭证、回收站。
+const ag=$('aging');if(ag)ag.innerHTML=renderAging(rows);
+const fx=$('fxgl');if(fx)fx.innerHTML=renderFxGL(rows);
+const cs=$('clientsSection');if(cs)cs.innerHTML=renderClients();
+const ss=$('settlementsSection');if(ss)ss.innerHTML=renderSettlements();
+const pm=$('projMgmt');if(pm)pm.innerHTML=renderProjMgmt();
+const ms=$('missingSection');if(ms)ms.innerHTML=renderMissing(rows);
+const bs=$('binSection');if(bs)bs.innerHTML=renderBin();
+ensureFxHistory(rows);
+$('auditLog').innerHTML=(db.audit||[]).length?(db.audit||[]).slice(0,100).map(a=>'<div class="auditline">'+esc(String(a.ts).slice(0,16).replace('T',' '))+' · '+esc(a.user)+' · <b>'+esc(a.action)+'</b> · '+esc(a.detail)+'</div>').join(''):'<p>暂无改动记录。</p>';const au=$('auditSummary');if(au){const n=(db.audit||[]).length;au.textContent=n?('最新 '+Math.min(n,100)+' 条'):'暂无记录';}}
+function pendingBandHtml(){
+  const recv={},pay={};
+  for(const p of db.p.filter(x=>!x.deleted)){const {pr,pp}=pendingOf(p);if(pr&&pr.pend>0)recv[pr.curr]=(recv[pr.curr]||0)+pr.pend;if(pp&&pp.pend>0)pay[pp.curr]=(pay[pp.curr]||0)+pp.pend;}
+  const rc=Object.entries(recv),pc=Object.entries(pay);
+  if(!rc.length&&!pc.length)return '';
+  return '<div class="cnyband"><div><span>待收待付总览</span></div>'
+    +(rc.length?'<div><span>待收款合计</span><br><b>'+rc.map(([c,v])=>c+' '+money(v)).join(' · ')+'</b></div>':'')
+    +(pc.length?'<div><span>待付款合计</span><br><b>'+pc.map(([c,v])=>c+' '+money(v)).join(' · ')+'</b></div>':'')
+    +'<small>按币种分别汇总，不折算；待收款 = 订单总额 − 累计已收，待付款 = 采购总额 − 累计已付</small></div>';
+}
+function pendingStripHtml(p){
+  const {pr,pp}=pendingOf(p);
+  if(!pr&&!pp)return '';
+  const bits=[];
+  if(pr)bits.push('<span>订单总额 '+pr.curr+' '+money(pr.total)+' · 累计已收 '+pr.curr+' '+money(pr.got)+' · <b class="'+(pr.pend>0?'pend-recv':'pend-ok')+'">待收款 '+pr.curr+' '+money(Math.max(0,pr.pend))+'</b></span>');
+  if(pp)bits.push('<span>采购总额 '+pp.curr+' '+money(pp.total)+' · 累计已付 '+pp.curr+' '+money(pp.got)+' · <b class="'+(pp.pend>0?'pend-pay':'pend-ok')+'">待付款 '+pp.curr+' '+money(Math.max(0,pp.pend))+'</b></span>');
+  return '<div class="details">'+bits.join('')+'</div>';
+}
+function renderPL(){
+  const live=db.p.filter(x=>!x.deleted);
+  if(!live.length)return '';
+  let totRecvCny=0,totSettledUsd=0,totPend=0,totHeld=0,totPaidCny=0,totPaidUsd=0,totBal=0,totRef=0;
+  const body=live.map(p=>{
+    const rows=db.e.filter(e=>!e.deleted&&e.p===p.id);
+    const cv=cnyView(rows);
+    const settledUsd=rows.filter(e=>e.c==='USD'&&e.s==='已收款'&&fxStatusOf(e)==='已结汇').reduce((a,e)=>a+e.n,0);
+    const ref=fxRate?cv.balance+Math.round(cv.pendingUsd*fxRate):null;
+    totRecvCny+=cv.received;totSettledUsd+=settledUsd;totPend+=cv.pendingUsd;totHeld+=cv.heldUsd;totPaidCny+=cv.paid;totPaidUsd+=cv.usdPaid;totBal+=cv.balance;if(ref!=null)totRef+=ref;
+    return [esc(p.name),money(cv.received),settledUsd?('USD '+money(settledUsd)):'—',cv.pendingUsd?('USD '+money(cv.pendingUsd)):'—',cv.heldUsd?('USD '+money(cv.heldUsd)):'—',money(cv.paid),cv.usdPaid?('USD '+money(cv.usdPaid)):'—','<b>¥'+money(cv.balance)+'</b>',ref!=null?('¥'+money(ref)):'—'];
+  });
+  body.push(['<b>合计</b>','<b>'+money(totRecvCny)+'</b>',totSettledUsd?'<b>USD '+money(totSettledUsd)+'</b>':'—',totPend?'<b>USD '+money(totPend)+'</b>':'—',totHeld?'<b>USD '+money(totHeld)+'</b>':'—','<b>'+money(totPaidCny)+'</b>',totPaidUsd?'<b>USD '+money(totPaidUsd)+'</b>':'—','<b>¥'+money(totBal)+'</b>',fxRate?'<b>¥'+money(totRef)+'</b>':'—']);
+  return '<h3>项目盈亏（按项目）</h3>'+table(['项目','已收（CNY 口径）','已收 USD（已结汇）','待结汇 USD','持有未结汇 USD','已付 CNY','已付 USD','结余（CNY 口径）','参考结余（含待结汇参考折算）'],body)
+    +'<p><small>结余按已结汇口径，与上方本位币合计一致；参考结余含待结汇美元按参考汇率'+(fxRate?(' '+fxRate.toFixed(4)+'，'+fxRateDate):'（汇率未加载）')+'折算，仅供参考，不计入账面。</small></p>';
+}
+// ---- 收款统计（按季度 / 按年 / 按客户国家 / 按产品名称）：只统计已收款，范围跟随当前筛选 ----
+// 本位币口径：CNY 直接计入；已结汇美元按实际结汇价、同笔汇款按金额比例分摊；
+// 待结汇与不结汇美元按参考汇率折算并标记参考（汇率未加载时不折算）；其他币种不折算、仅列原币种。
+function cnyOfReceived(e){
+  if(e.s!=='已收款')return null;
+  if(e.c==='CNY')return {cny:e.n,ref:false};
+  if(e.c==='USD'){
+    const st=fxStatusOf(e);
+    if(st==='已结汇'){const wid=wireIdOf(e),tot=wireTotal(wid);return {cny:tot?Math.round(wireRmb(wid)*e.n/tot):0,ref:false}}
+    if(fxRate)return {cny:Math.round(e.n*fxRate),ref:true};
+    return {cny:null,ref:true};
+  }
+  return {cny:null,ref:false};
+}
+function groupReceived(rows,keyFn){
+  const groups={};
+  for(const e of rows){
+    if(e.s!=='已收款')continue;
+    const k=keyFn(e);
+    const g=groups[k]=groups[k]||{cny:0,partial:false,hasRef:false,orig:{}};
+    g.orig[e.c]=(g.orig[e.c]||0)+e.n;
+    const cv=cnyOfReceived(e);
+    if(cv.cny==null)g.partial=true;else g.cny+=cv.cny;
+    if(cv.ref)g.hasRef=true;
+  }
+  return Object.entries(groups).map(([k,g])=>({k,...g})).sort((a,b)=>(b.cny||0)-(a.cny||0));
+}
+function groupTimeReceived(rows,mode){
+  const groups={};
+  for(const e of rows){
+    if(e.s!=='已收款')continue;
+    const m=/^(\d{4})-(\d{2})/.exec(e.date||'');
+    if(!m)continue;
+    const y=+m[1],mo=+m[2],q=Math.floor((mo-1)/3)+1;
+    const k=mode==='y'?m[1]+'年':m[1]+'年Q'+q;
+    const g=groups[k]=groups[k]||{cny:0,partial:false,hasRef:false,orig:{},byCountry:{},ord:mode==='y'?y:y*10+q};
+    g.orig[e.c]=(g.orig[e.c]||0)+e.n;
+    const cv=cnyOfReceived(e);
+    if(cv.cny==null)g.partial=true;else g.cny+=cv.cny;
+    if(cv.ref)g.hasRef=true;
+    const p=getP(e.p),cn=(p&&p.country||'').trim()||'未填国家';
+    const bc=g.byCountry[cn]=g.byCountry[cn]||{cny:0};
+    if(cv.cny!=null)bc.cny+=cv.cny;
+  }
+  return Object.entries(groups).map(([k,g])=>{
+    const tops=Object.entries(g.byCountry).sort((a,b)=>b[1].cny-a[1].cny);
+    return {k,...g,top:tops.length?{country:tops[0][0],cny:tops[0][1].cny}:null,nCountries:tops.length};
+  }).sort((a,b)=>b.ord-a.ord);
+}
+// 季度 / 年度总结：只写数据算出来的事实（总额、最大来源及占比），不编数字、不写主观评价。
+function timeSummary(g){
+  if(g.cny>0){
+    let s=g.k+'共收款 ¥'+money(g.cny)+(g.hasRef?'（含参考折算）':'');
+    if(g.top&&g.top.cny>0){
+      if(g.nCountries===1)s+='，全部来自'+g.top.country;
+      else s+='，'+g.top.country+' ¥'+money(g.top.cny)+' 占 '+Math.round(g.top.cny/g.cny*100)+'%';
+    }
+    if(g.partial)s+='，部分金额未折算';
+    return s+'。';
+  }
+  return g.k+'共收款 '+Object.entries(g.orig).map(([c,v])=>c+' '+money(v)).join('、')+'，本位币未折算。';
+}
+function statGroupHtml(title,keyLabel,groups,summaryFn){
+  if(!groups.length)return '<div class="statgroup"><h3>'+title+'</h3><p>暂无已收款记录。</p></div>';
+  const max=Math.max(0,...groups.map(g=>g.cny));
+  const bars=groups.map(g=>{
+    const pct=max>0?Math.round(g.cny/max*100):0;
+    const val=(g.cny>0||!g.partial)?'¥'+money(g.cny):'—';
+    return '<div class="barrow"><span class="barlabel">'+esc(g.k)+'</span><div class="bartrack"><div class="barfill" style="width:'+pct+'%"></div></div><span class="barval">'+val+'</span></div>';
+  }).join('');
+  const tbl=table([keyLabel,'已收（本位币）','原币种'],groups.map(g=>[
+    esc(g.k),
+    '<b>¥'+money(g.cny)+'</b>'+(g.hasRef?'<br><span class="sub">含参考折算</span>':'')+(g.partial?'<br><span class="sub">部分未折算</span>':''),
+    Object.entries(g.orig).map(([c,v])=>c+' '+money(v)).join('<br>')
+  ]));
+  const sums=summaryFn?'<p class="statsum">'+groups.map(g=>esc(summaryFn(g))).join('<br>')+'</p>':'';
+  return '<div class="statgroup"><h3>'+title+'</h3><div class="statbody"><div class="scroll">'+tbl+'</div><div class="bars">'+bars+'</div></div>'+sums+'</div>';
+}
+function renderStats(rows){
+  const recv=rows.filter(e=>e.s==='已收款');
+  const byQuarter=groupTimeReceived(rows,'q');
+  const byYear=groupTimeReceived(rows,'y');
+  const byCountry=groupReceived(rows,e=>{const p=getP(e.p);return (p&&p.country||'').trim()||'未填国家'});
+  const byProduct=groupReceived(rows,e=>(e.product||'').trim()||'未填产品');
+  const refMissing=!fxRate&&recv.some(e=>e.c==='USD'&&fxStatusOf(e)!=='已结汇');
+  const partial=byCountry.some(g=>g.partial)||byProduct.some(g=>g.partial);
+  const note='按当前筛选统计已收款。本位币：已结汇按实际结汇价折算，未结汇（含不结汇）按参考汇率折算并注明参考；'+(refMissing?'参考汇率未加载，未结汇美元暂未折算；':'')+(partial?'部分币种无参考汇率，仅列原币种金额。':'');
+  return '<h3>收款统计</h3><p><small>'+note+'</small></p>'+(recv.length?'<div class="stats">'+statGroupHtml('按季度','季度',byQuarter,timeSummary)+statGroupHtml('按年','年度',byYear,timeSummary)+statGroupHtml('按客户国家','国家',byCountry)+statGroupHtml('按产品名称','产品名称',byProduct)+'</div>':'<p>当前筛选下暂无已收款记录。</p>');
+}
+function renderClients(){
+  const live=db.p.filter(x=>!x.deleted);
+  const byClient={};
+  for(const p of live){
+    const c=p.client||'（未填客户）';
+    const b=byClient[c]=byClient[c]||{projects:0,recv:{},pay:{},pendRecv:{},pendPay:{},balance:0,countries:new Set()};
+    b.projects++;
+    if((p.country||'').trim())b.countries.add(p.country.trim());
+    const rows=db.e.filter(e=>!e.deleted&&e.p===p.id);
+    for(const e of rows){if(e.s==='已收款')b.recv[e.c]=(b.recv[e.c]||0)+e.n;if(e.s==='已付款')b.pay[e.c]=(b.pay[e.c]||0)+e.n;}
+    b.balance+=cnyView(rows).balance;
+    const {pr,pp}=pendingOf(p);
+    if(pr&&pr.pend>0)b.pendRecv[pr.curr]=(b.pendRecv[pr.curr]||0)+pr.pend;
+    if(pp&&pp.pend>0)b.pendPay[pp.curr]=(b.pendPay[pp.curr]||0)+pp.pend;
+  }
+  const clients=Object.entries(byClient).sort((a,b)=>b[1].balance-a[1].balance);
+  if(!clients.length)return '<p>暂无项目。</p>';
+  const fmt=m=>Object.entries(m).map(([c,v])=>c+' '+money(v)).join('<br>')||'—';
+  return '<p>全部项目，按客户归集（无 PI 的客户同样计入）；结余为 CNY 口径（已结汇口径）。</p>'+table(['客户','国家','项目数','累计已收','累计已付','待收款合计','待付款合计','结余（CNY 口径）'],clients.map(([c,b])=>[esc(c),[...b.countries].map(esc).join('<br>')||'—',b.projects,fmt(b.recv),fmt(b.pay),fmt(b.pendRecv),fmt(b.pendPay),'<b>¥'+money(b.balance)+'</b>']));
+}
+function renderMissing(rows){
+  const miss=rows.filter(e=>!(e.receipts&&e.receipts.length));
+  if(!miss.length)return '<p>当前筛选下全部记录都已上传凭证。</p>';
+  const byProj={};
+  for(const e of miss){const pn=getP(e.p)?getP(e.p).name:'（未知项目）';(byProj[pn]=byProj[pn]||[]).push(e);}
+  let html='<p>共 '+miss.length+' 笔记录未上传凭证（按当前筛选）。点“补传凭证”打开该记录上传；已核对锁定的记录需先取消核对。</p>';
+  for(const pn of Object.keys(byProj).sort()){
+    const list=byProj[pn].sort((a,b)=>b.date.localeCompare(a.date));
+    html+='<h3>'+esc(pn)+'（'+list.length+' 笔）</h3>'+table(['日期','费用类型','状态','金额','往来方','操作'],list.map(e=>[esc(e.date),esc(e.t),'<span class="pill">'+e.s+'</span>','<b>'+e.c+' '+money(e.n)+'</b>',esc(e.party),'<button onclick="entryForm(\''+e.id+'\')">补传凭证</button>']));
+  }
+  return html;
+}
+function renderSettlements(){
+  const settled=db.e.filter(e=>!e.deleted&&e.c==='USD'&&e.s==='已收款'&&fxStatusOf(e)==='已结汇');
+  const wids=[...new Set(settled.map(e=>wireIdOf(e)))];
+  const wires=wids.map(wid=>({wid,prim:wirePrimary(wid)})).filter(w=>w.prim&&w.prim.fx&&w.prim.fx.rmb!=null);
+  wires.sort((a,b)=>String(b.prim.fx.date||'').localeCompare(String(a.prim.fx.date||'')));
+  if(!wires.length)return '<p>暂无结汇记录。</p>';
+  return '<p>每次结汇一行，按结汇日期倒序；与流水中的结汇信息一致。</p>'+table(['结汇日期','汇款总额 USD','实际到账 USD','手续费 USD','汇率','结汇人民币','包含流水'],wires.map(({wid,prim})=>{
+    const total=wireTotal(wid),recv=wireReceived(wid),rmb=wireRmb(wid);
+    const members=wireGroup(wid).map(e=>esc(e.date+' · '+e.t+' · USD '+money(e.n))).join('<br>');
+    return [esc(prim.fx.date||''),money(total),money(recv),money(total-recv),recv?(rmb/recv).toFixed(4):'—','¥'+money(rmb),members];
+  }));
+}
+const pLabels={client:'客户',country:'客户国家',model:'产品型号',qty:'数量',quote:'报价版本',stage:'项目状态',mold:'已开模',sent:'已寄样'};
+function edit(title,defs,obj,done){$('title').textContent=title;$('fields').innerHTML=defs.map(([k,label,type,required])=>'<label>'+label+(Array.isArray(type)?'<select name="'+k+'">'+options(type,obj[k])+'</select>':'<input name="'+k+'" type="'+type+'" '+(required?'required ':'')+(type==='number'?(['amount','orderTotal','buyTotal'].includes(k)?'min="0.01" step="0.01"':'min="1" step="1"'):'')+' value="'+esc(obj[k])+'">')+'</label>').join('');$('form').onsubmit=async event=>{event.preventDefault();if(await done(Object.fromEntries(new FormData($('form'))))===false)return;dlg.close();save()};dlg.showModal()}
+function nextQuoteVersion(){let m=0;for(const p of db.p){const mm=/^V(\d+)$/.exec(p.quote||'');if(mm)m=Math.max(m,+mm[1])}return 'V'+(m+1)}
+function quoteVersionOptions(){const vals=[...new Set(db.p.filter(p=>!p.deleted).map(p=>p.quote).filter(Boolean))];const next=nextQuoteVersion();if(!vals.includes(next))vals.push(next);return vals.sort()}
+function projectForm(existing=false){let p=existing?getP(pid):{};if(!existing)p={...p,quote:nextQuoteVersion()};const disp={...p,status:statusOf(p),orderTotal:p.orderTotal!=null?p.orderTotal/100:'',buyTotal:p.buyTotal!=null?p.buyTotal/100:''};edit(existing?'编辑项目档案':'新建项目',[['name','项目名称','text',1],...Object.entries(pLabels).map(([k,l])=>[k,l,k==='qty'?'number':['mold','sent'].includes(k)?['否','是']:k==='stage'?['询价报价','开模打样','样品确认','量产中','已交付','已结项']:'text',k==='client']),['status','项目状态',['进行中','已完结']],['orderTotal','订单总额（留空不跟踪）','number'],['orderCurr','订单总额币种',curr],['buyTotal','采购总额（留空不跟踪）','number'],['buyCurr','采购总额币种',curr],['recvDue','收款到期日（对应订单待收款，留空不提醒）','date'],['payDue','付款到期日（对应采购待付款，留空不提醒）','date']],disp,v=>{const conv={...v};conv.orderTotal=v.orderTotal?Math.round(Number(v.orderTotal)*100):null;conv.buyTotal=v.buyTotal?Math.round(Number(v.buyTotal)*100):null;if(conv.orderTotal==null)conv.orderCurr='';if(conv.buyTotal==null)conv.buyCurr='';if(existing)Object.assign(p,conv);else{pid=crypto.randomUUID();db.p.push({...conv,id:pid});f={}}});
+document.getElementById('quoteVersions')?.remove();
+const qInput=document.querySelector('#fields input[name="quote"]');
+if(qInput){qInput.setAttribute('list','quoteVersions');qInput.placeholder='如 V1、V2，或自填';const dl=document.createElement('datalist');dl.id='quoteVersions';quoteVersionOptions().forEach(v=>{const o=document.createElement('option');o.value=v;dl.append(o)});$('form').append(dl)}}
+function entryForm(id){if(!db.p.filter(x=>!x.deleted).length){alert("请先新建项目");return}let old=db.e.find(x=>x.id===id);if(old&&old.ok==='已核对'){alert('这笔流水已核对并锁定，请先取消核对再编辑。');return}const liveProjects=db.p.filter(x=>!x.deleted);let p=getP(old?.p||pid);if(!p||p.deleted)p=liveProjects[0]||db.p[0];const names=liveProjects.map((pp,i)=>(i+1)+' · '+pp.name+' / '+pp.client);edit(id?'编辑流水':'新增流水',[['project','关联项目',names],['date','流水日期','date',1],['s','收支类型与状态',statuses],['t','费用类型',types],['product','产品名称','text'],['amount','金额','number',1],['c','币种',curr],['party','付款方或收款方','text',1],['use','用途','text'],['ref','关联报价或项目阶段','text'],['note','凭证备注','text'],['ok','是否已核对',['未核对','已核对']]],{date:new Date().toLocaleDateString('sv-SE'),ref:p.quote+' / '+p.stage,...old,amount:old?old.n/100:'',project:names[liveProjects.indexOf(p)]},async v=>{let {amount,project,fxStatus,fxRmb,fxDate,fxReceived,fxShared,gross,...rest}=v;let next={...rest,...(entryAttachments?{receipts:entryAttachments}:{}),p:(liveProjects[names.indexOf(project)]||db.p[0]).id,n:Math.round(Number(amount)*100)};
+const g=gross?Math.round(Number(gross)*100):null;
+if(g!=null){next.gross=g;next.fee=g-next.n}
+if(next.c==='USD'&&next.s==='已收款'){
+  const st=fxStatus||'待结汇';
+  if(fxShared&&st!=='不结汇'){const t=db.e.find(x=>x.id===fxShared);next.fx={status:'已结汇',wireId:t?(t.fx?.wireId||t.id):fxShared}}
+  else{next.fx={status:st};if(st==='已结汇'){if(!fxRmb||!fxDate||!fxReceived){alert('已结汇需要填写结汇金额、结汇日期和实际到账美元。');return false}next.fx.rmb=Math.round(Number(fxRmb)*100);next.fx.date=fxDate;next.fx.received=Math.round(Number(fxReceived)*100)}}
+}else delete next.fx;
+// 已有结汇信息的流水被改成不再结汇（改状态/币种、或由已结汇降级）：
+// 旧代码静默删 fx 且立即保存，是线上结汇数据丢失的根因；此处先经页内确认。
+if(old&&old.fx&&(!next.fx||(old.fx.status==='已结汇'&&next.fx.status!=='已结汇'))){const st=fxStatusOf(old);const fxDesc=st==='已结汇'?('已结汇 ¥'+money(wireRmb(wireIdOf(old)))+(old.fx.date?'（'+old.fx.date+'）':'')):st;const dropMsg=!next.fx?('改为 '+next.s+' / '+next.c+' 将清除结汇信息'):('结汇状态将由已结汇改为 '+next.fx.status+'，结汇金额与日期记录将被清除');if(!(await confirmDialog('该笔流水已有结汇信息（'+fxDesc+'），'+dropMsg+'。继续吗？')))return false}
+if(old){if(!next.fx)delete old.fx;if(g==null){delete old.gross;delete old.fee}Object.assign(old,next);if(next.fx&&!next.fx.wireId)next.fx.wireId=old.id}else{next.id=crypto.randomUUID();if(next.fx&&!next.fx.wireId)next.fx.wireId=next.id;db.e.push(next)}});attachPicker(old);setupFxBox(old);setupGrossBox(old);setupProductDatalist()}
+function setupFxBox(old){
+  const form=$('form');
+  const box=document.createElement('div');box.className='fxbox';box.id='fxbox';
+  const others=db.e.filter(x=>!x.deleted&&x.c==='USD'&&x.s==='已收款'&&x.id!==(old&&old.id));
+  const oldFx=old&&old.fx?old.fx:null;
+  const isShared=oldFx&&oldFx.wireId&&oldFx.wireId!==old.id;
+  box.innerHTML='<h3>结汇信息（仅币种为 USD 且状态为已收款时显示）</h3><p>待结汇时金额和日期可先留空，结汇后再回来填。手续费与汇率自动算出，不单独记账。</p><div class="fields">'
+    +'<label>结汇状态<select name="fxStatus">'+options(['已结汇','待结汇','不结汇'],oldFx?oldFx.status:'待结汇')+'</select></label>'
+    +'<label>结汇金额（人民币）<input name="fxRmb" type="number" min="0.01" step="0.01" value="'+(oldFx&&oldFx.rmb!=null?oldFx.rmb/100:'')+'"></label>'
+    +'<label>结汇日期<input name="fxDate" type="date" value="'+esc(oldFx&&oldFx.date?oldFx.date:'')+'"></label>'
+    +'<label>实际到账美元<input name="fxReceived" type="number" min="0.01" step="0.01" value="'+(oldFx&&oldFx.received!=null?oldFx.received/100:'')+'"></label>'
+    +'<label>银行手续费（自动算出）<input name="fxFee" disabled></label>'
+    +'<label>汇率（自动算出）<input name="fxRate" disabled></label>'
+    +'<label>同笔汇款（选填）<select name="fxShared"><option value="">— 本笔单独汇款 —</option>'+others.map(x=>'<option value="'+x.id+'">'+esc(x.date+' · '+x.t+' · USD '+money(x.n))+'</option>').join('')+'</select></label>'
+    +'</div>';
+  $('fields').append(box);
+  const el=form.elements;
+  if(isShared)el.fxShared.value=oldFx.wireId;
+  const calc=()=>{
+    const amount=Number(el.amount.value||0);
+    const sharedId=el.fxShared.value||'';
+    const st=el.fxStatus?el.fxStatus.value:'待结汇';
+    const held=st==='不结汇';
+    let wired=amount,rmb=Number(el.fxRmb.value||0),recv=Number(el.fxReceived.value||0);
+    if(!held){
+    if(sharedId){
+      const t=db.e.find(x=>x.id===sharedId);
+      if(t){
+        const wid=t.fx?.wireId||t.id;
+        const g=wireGroup(wid);
+        const oldAmt=(old&&g.some(x=>x.id===old.id))?old.n/100:0;
+        wired=g.reduce((a,x)=>a+x.n,0)/100-oldAmt+amount;
+        const prim=wirePrimary(wid);
+        rmb=prim&&prim.fx&&prim.fx.rmb!=null?prim.fx.rmb/100:0;
+        recv=prim&&prim.fx&&prim.fx.received!=null?prim.fx.received/100:0;
+      }
+    }else if(old&&old.fx&&old.fx.wireId===old.id){
+      // 本笔就是汇款主笔：汇款总额按整笔汇款算，而非本笔金额。
+      const g=wireGroup(old.id);
+      const oldAmt=g.some(x=>x.id===old.id)?old.n/100:0;
+      wired=g.reduce((a,x)=>a+x.n,0)/100-oldAmt+amount;
+    }
+    }
+    el.fxFee.value=(!held&&recv)?('USD '+(wired-recv).toFixed(2)):'';
+    el.fxRate.value=(!held&&recv&&rmb)?(rmb/recv).toFixed(4):'';
+    const shared=!!sharedId;
+    el.fxRmb.disabled=shared||held;el.fxDate.disabled=shared||held;el.fxReceived.disabled=shared||held;el.fxShared.disabled=held;
+  };
+  const toggle=()=>{box.style.display=(el.c.value==='USD'&&el.s.value==='已收款')?'':'none';calc()};
+  ['c','s'].forEach(k=>el[k].addEventListener('change',toggle));
+  ['amount','fxRmb','fxReceived'].forEach(k=>el[k].addEventListener('input',calc));
+  el.fxShared.addEventListener('change',calc);
+  el.fxStatus.addEventListener('change',calc);
+  toggle();
+}
+function setupGrossBox(old){
+  const form=$('form');
+  const box=document.createElement('div');box.className='fxbox';box.id='grossbox';
+  box.innerHTML='<h3>实付与手续费（仅收款时显示）</h3><p>客户实际付款与到账金额不一致时填写，如 PayPal 收款：客户实付 50 美元，手续费 2.25 美元，实收 47.75 美元。手续费自动算出。</p><div class="fields">'
+    +'<label>客户实付<input name="gross" type="number" min="0.01" step="0.01" value="'+(old&&old.gross!=null?old.gross/100:'')+'"></label>'
+    +'<label>手续费（自动算出）<input name="fee" disabled></label>'
+    +'</div>';
+  $('fields').append(box);
+  const el=form.elements;
+  const calc=()=>{const amt=Number(el.amount.value||0),g=Number(el.gross.value||0);el.fee.value=(g&&g>amt)?((el.c.value||'')+' '+(g-amt).toFixed(2)):'';};
+  const toggle=()=>{box.style.display=(el.s.value||'').includes('收')?'':'none';calc();};
+  el.s.addEventListener('change',toggle);
+  el.amount.addEventListener('input',calc);
+  el.gross.addEventListener('input',calc);
+  toggle();
+}
+// 产品名称候选提示（datalist，只提示不强制，可自由填写）。
+function setupProductDatalist(){
+  const qInput=document.querySelector('#fields input[name="product"]');
+  if(!qInput)return;
+  qInput.setAttribute('list','productOptions');
+  qInput.placeholder='如 瓶子、喷雾器、盖子、套装，或自填';
+  let dl=document.getElementById('productOptions');
+  if(!dl){dl=document.createElement('datalist');dl.id='productOptions';['瓶子','喷雾器','盖子','套装'].forEach(v=>{const o=document.createElement('option');o.value=v;dl.append(o)});$('form').append(dl)}
+}
+async function copySummary(){const sm=computeSummary(currentRows());let s=[sm.scope,...sm.raw.map(r=>r.join('\t'))].join('\n');try{await navigator.clipboard.writeText(s);$('notice').textContent='汇总已复制'}catch{prompt('复制以下汇总',s)}}
+function download(){const sm=computeSummary(currentRows());let csv=[[sm.scope],...sm.raw].map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));a.download='项目收支汇总.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+function downloadDetails(){
+  const head=['日期','项目','客户','费用类型','产品名称','状态','币种','金额','客户实付','手续费','往来方','用途','关联报价或项目阶段','凭证备注','结汇状态','结汇金额（人民币）','结汇日期','实际到账美元','银行手续费（美元）','核对状态'];
+  const lines=currentRows().map(e=>{
+    const st=fxStatusOf(e);
+    let fxRmb='',fxDate='',fxRecv='',fxFee='';
+    if(st){
+      const wid=wireIdOf(e);
+      if(st==='已结汇'&&wid===e.id){fxRmb=(wireRmb(wid)/100).toFixed(2);fxDate=e.fx.date||'';fxRecv=(wireReceived(wid)/100).toFixed(2);fxFee=(wireTotal(wid)/100-wireReceived(wid)/100).toFixed(2)}
+      else if(st==='已结汇'){fxRmb='同笔汇款';fxDate='同笔汇款';fxRecv='同笔汇款';fxFee='同笔汇款'}
+    }
+    return [e.date,getP(e.p).name,getP(e.p).client,e.t,e.product||'',e.s,e.c,(e.n/100).toFixed(2),(e.gross!=null?(e.gross/100).toFixed(2):''),(e.fee!=null?(e.fee/100).toFixed(2):''),e.party,e.use,e.ref,e.note,st,fxRmb,fxDate,fxRecv,fxFee,e.ok];
+  });
+  const csv=[head,...lines].map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));a.download='项目流水明细.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);
+}
+const importColumns=['p','date','s','t','amount','c','party','use','ref','note'];
+const importLabels=['项目','日期','收付状态','费用类型','金额','币种','往来方','用途','关联单号或阶段','凭证备注'];
+function exactProject(text,projects){
+  const norm=x=>x.toUpperCase().replace(/\s+/g,' ').trim();
+  const matches=projects.filter(p=>norm(p.name)===norm(text));
+  return matches.length===1?matches[0].id:'';
+}
+function parseLedgerText(input,projects,year){
+  const rows=[];
+  let project='',date='',previous='';
+  const currency={USD:'USD',美元:'USD',美金:'USD',CNY:'CNY',RMB:'CNY',人民币:'CNY',元人民币:'CNY',元:'CNY',欧元:'EUR',EUR:'EUR',英镑:'GBP',GBP:'GBP',迪拉姆:'AED',AED:'AED'};
+  const units=Object.keys(currency).sort((a,b)=>b.length-a.length).join('|');
+  const number='[+-]?\\d+(?:,\\d{3})*(?:\\.\\d+)?';
+  const amounts=new RegExp('('+number+')\\s*('+units+')|('+units+')\\s*('+number+')','gi');
+  const normalizeDate=(y,m,d)=>{const iso=[y,String(+m).padStart(2,'0'),String(+d).padStart(2,'0')].join('-');const v=new Date(iso+'T00:00:00Z');return !isNaN(v)&&v.toISOString().startsWith(iso)?iso:''};
+  for(const line of input.trim().split(/\r?\n/)){
+    if(!line.trim())continue;
+    if(line.includes('\t')){
+      const cells=line.split('\t').map(x=>x.trim());
+      if(['项目','项目名称','PI号'].includes(cells[0])&&cells[1]==='日期')continue;
+      const row=Object.fromEntries(importColumns.map((k,i)=>[k,cells[i]||'']));
+      row.p=exactProject(row.p,projects);rows.push({...row,source:line});continue;
+    }
+    previous='';
+    for(let part of line.split(/[，。；;、]|,(?!\d{3}\b)/).map(x=>x.trim()).filter(Boolean)){
+      const original=part;
+      const pi=part.match(/\bPI[-－][A-Z0-9-]+/i);
+      if(pi){project=exactProject(pi[0].replace('－','-'),projects);previous='';part=part.replace(pi[0],'')}
+      else if(projects.some(p=>p.name===part)){project=exactProject(part,projects);continue}
+      const dt=part.match(/(?:(\d{4})[年/-])?(\d{1,2})[月/-](\d{1,2})日?/);
+      if(dt){date=normalizeDate(dt[1]||year,dt[2],dt[3]);part=part.replace(dt[0],'')}
+      if(!part.trim())continue;
+      const matches=[...part.matchAll(amounts)];
+      if(!matches.length && /同一张|合并汇款|同一笔/.test(part)){
+        for(let i=rows.length-1;i>=0;i--){const r=rows[i];if(r.p!==project||r.date!==date||!r.s.endsWith('收款'))break;r.note=part}
+        continue;
+      }
+      if(!matches.length && /等.*到账|未到账/.test(part)&&rows.length){
+        const last=rows.at(-1);if(last.p===project && last.s==='已收款'){last.s='待收款';last.note=part;continue}
+      }
+      const pendingIn=/待收|未收|未到账|等.*到账|预计.*收|已发水单/.test(part);
+      const pendingOut=/待付|未付|预计.*付|计划.*付/.test(part);
+      const paid=/付给|支付|付款|已付|付玻璃厂|付工厂|付供应商/.test(part);
+      const received=/收到|已收|收款|到账/.test(part);
+      let status=pendingIn?'待收款':pendingOut?'待付款':paid&&!received?'已付款':received&&!paid?'已收款':'';
+      if(!status&&!paid&&!received&&/^(样品费|打样费|模具费|货款|寄样运费)/.test(part))status=previous;
+      previous=status;
+      const type=/玻璃厂/.test(part)&&status.endsWith('付款')?'玻璃厂付款':/打样|样品/.test(part)&&!/运费/.test(part)?'样品费':/模具|开模/.test(part)?'模具费':/寄样|快递|寄件/.test(part)?'寄样运费':/货款/.test(part)?'客户货款':/工艺/.test(part)?'工艺费用':/物流/.test(part)?'物流费用':'';
+      const party=/玻璃厂/.test(part)?'玻璃厂':status.endsWith('收款')?projects.find(p=>p.id===project)?.client||'':'';
+      const one=matches.length===1?matches[0]:null;
+      rows.push({p:project,date,s:status,t:type,amount:one?(one[1]||one[4]).replaceAll(',',''):'',c:one?currency[(one[2]||one[3]).toUpperCase()]:'',party,use:part,ref:'',note:'',source:original});
+    }
+  }
+  return rows;
+}
+const pasteDialog=$('pasteDialog'),pasteRows=$('pasteRows');
+let drafts=[];
+function paintDrafts(){
+  pasteRows.replaceChildren();
+  drafts.forEach((row,index)=>{
+    const card=document.createElement('fieldset');
+    card.innerHTML='<legend>流水 '+(index+1)+'</legend><small>'+esc(row.source)+'</small><div class="fields"></div>';
+    const fields=card.querySelector('.fields');
+    importColumns.forEach((k,i)=>{
+      const label=document.createElement('label');label.textContent=importLabels[i];
+      const choices=k==='p'?db.p.map(p=>[p.id,p.name+' / '+p.client]):({s:statuses,t:types,c:curr}[k]||[]).map(x=>[x,x]);
+      const select=['p','s','t','c'].includes(k),el=document.createElement(select?'select':'input');
+      if(select){el.add(new Option('请选择',''));for(const [value,name] of choices)el.add(new Option(name,value))}
+      else if(k==='date')el.type='date';
+      else if(k==='amount'){el.type='number';el.min='0.01';el.step='0.01'}
+      el.value=row[k]||'';row[k]=el.value;el.oninput=()=>{row[k]=el.value;updateWarnings()};label.append(el);fields.append(label);
+    });
+    const shared=document.createElement('label');const check=document.createElement('input');check.type='checkbox';check.checked=!!row.shared;
+    check.onchange=()=>row.shared=check.checked;shared.append(check,'关联下方所选凭证');card.append(shared);
+    const warn=document.createElement('p');warn.className='duplicate';card.append(warn);
+    const remove=document.createElement('button');remove.type='button';remove.textContent='移除此草稿';remove.onclick=()=>{drafts.splice(index,1);paintDrafts()};card.append(remove);pasteRows.append(card);
+  });
+  updateWarnings();$('postDrafts').disabled=!drafts.length;
+}
+function duplicateFlags(){
+  const key=(p,date,s,c,n)=>JSON.stringify([p,date,s,c,n]);
+  const keys=new Set(db.e.filter(e=>!e.deleted).map(e=>key(e.p,e.date,e.s,e.c,e.n)));
+  return drafts.map(r=>{const k=key(r.p,r.date,r.s,r.c,Math.round(Number(r.amount)*100));const dup=keys.has(k);keys.add(k);return dup});
+}
+// 粘贴草稿必填项改由 JS 校验（之前用 HTML required 时，浏览器会在对话框内静默拦截提交，按钮看起来像没反应）。
+const importRequired=['p','date','s','t','amount','c','party'];
+function missingFields(r){return importRequired.filter(k=>!String(r[k]||'').trim()).map(k=>importLabels[importColumns.indexOf(k)])}
+function updateWarnings(){duplicateFlags().forEach((flag,i)=>{const miss=missingFields(drafts[i]);pasteRows.children[i].querySelector('.duplicate').textContent=[flag?'疑似重复：账本或本批草稿中有同项目、日期、状态、币种和金额的记录。':'',miss.length?'缺少：'+miss.join('、')+'。':''].filter(Boolean).join(' ')})}
+function openPaste(){pasteDialog.showModal()}
+$('parseDrafts').onclick=async()=>{
+  if(!$('pasteSource').value.trim())return;
+  if(drafts.length&&!(await confirmDialog('重新解析将替换当前草稿，继续？')))return;
+  drafts=parseLedgerText($('pasteSource').value,db.p,new Date().getFullYear());paintDrafts();
+};
+$('postForm').onsubmit=async event=>{
+  event.preventDefault();if(!drafts.length||pasteDialog.inert)return;
+  for(let i=0;i<drafts.length;i++){const miss=missingFields(drafts[i]);if(miss.length){alert('第 '+(i+1)+' 笔缺少：'+miss.join('、')+'。请补全后再确认入账。');return}}
+  const files=[...$('batchFiles').files];
+  if(files.length&&!drafts.some(r=>r.shared)){alert('请勾选需要关联凭证的流水。');return}
+  const dups=duplicateFlags();
+  if(dups.some(Boolean)&&!$('allowDup').checked){alert('有 '+dups.filter(Boolean).length+' 笔疑似重复（同项目、日期、状态、币种、金额），已拦截。如确认要导入，请勾选“允许导入重复记录”后再确认入账。');return}
+  if(!(await confirmDialog('确认将这 '+drafts.length+' 笔流水一起入账？')))return;
+  pasteDialog.inert=true;
+  let entries=[];
+  try{
+    const receipts=[];for(const file of files)receipts.push(await uploadReceipt(file));
+    entries=drafts.map(({source,amount,shared,...r})=>({...r,id:crypto.randomUUID(),ok:'未核对',n:Math.round(Number(amount)*100),receipts:shared?receipts:[]}));
+    db.e.push(...entries);render(); // 乐观渲染：先显示新流水
+    const result=await requestBook('PUT',{rev:revision,book:db});
+    revision=result.rev;lastBook=JSON.stringify(db);render();
+    drafts=[];paintDrafts();$('pasteSource').value='';$('batchFiles').value='';$('allowDup').checked=false;pasteDialog.close();$('notice').textContent='已入账 '+entries.length+' 笔流水';
+  }catch(error){for(const en of entries){const i=db.e.indexOf(en);if(i>=0)db.e.splice(i,1)}render();alert(error.message)}finally{pasteDialog.inert=false}
+};
+// ---- PayPal 对账单导入（CSV） ----
+function parseCsvText(text){
+  const lines=[];let line='',q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(ch==='"'){if(q&&text[i+1]==='"'){line+='"';i++}else q=!q;}
+    else if((ch==='\n'||ch==='\r')&&!q){if(line||lines.length)lines.push(line);line='';if(ch==='\r'&&text[i+1]==='\n')i++;}
+    else line+=ch;
+  }
+  if(line)lines.push(line);
+  return lines.map(l=>{
+    const cells=[];let c='',qq=false;
+    for(let i=0;i<l.length;i++){const ch=l[i];
+      if(ch==='"'){if(qq&&l[i+1]==='"'){c+='"';i++}else qq=!qq;}
+      else if(ch===','&&!qq){cells.push(c);c='';}
+      else c+=ch;
+    }
+    cells.push(c);
+    return cells.map(x=>x.trim());
+  });
+}
+function parsePaypalDate(s){
+  s=(s||'').trim();
+  let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if(m)return [m[1],String(+m[2]).padStart(2,'0'),String(+m[3]).padStart(2,'0')].join('-');
+  m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(m){const a=+m[1],b=+m[2];const mo=a<=12?a:b,dy=a<=12?b:a;return [m[3],String(mo).padStart(2,'0'),String(dy).padStart(2,'0')].join('-');}
+  return '';
+}
+function parsePaypalNum(s){
+  if(s==null)return null;
+  let t=String(s).trim().replace(/[$€£¥,\s]/g,'');
+  if(!t)return null;
+  let neg=false;
+  if(/^\(.*\)$/.test(t)){neg=true;t=t.slice(1,-1);}
+  if(t.startsWith('-')){neg=true;t=t.slice(1);}
+  const v=Number(t);
+  if(isNaN(v))return null;
+  return neg?-v:v;
+}
+function openPaypal(){
+  const live=db.p.filter(x=>!x.deleted);
+  if(!live.length){alert('请先新建项目');return}
+  const sel=$('paypalProject');
+  sel.innerHTML=live.map(p=>'<option value="'+p.id+'">'+esc(p.name+' / '+p.client)+'</option>').join('');
+  paypalProjectId=live[0].id;
+  sel.onchange=()=>{paypalProjectId=sel.value};
+  $('paypalFile').value='';
+  paypalRows=[];
+  $('paypalPreview').innerHTML='<p>请选择 PayPal 导出的活动 CSV 文件。</p>';
+  $('paypalImport').disabled=true;
+  $('paypalImport').textContent='导入未匹配的记录';
+  $('paypalDialog').showModal();
+}
+$('paypalFile').addEventListener('change',async()=>{
+  const file=$('paypalFile').files[0];
+  if(!file)return;
+  try{
+    const text=await file.text();
+    paypalRows=parsePaypalRows(text);
+    paintPaypalPreview();
+  }catch(error){alert('读取 CSV 失败：'+error.message)}
+});
+function parsePaypalRows(text){
+  const grid=parseCsvText(text).filter(r=>r.some(c=>c!==''));
+  if(grid.length<2)return [];
+  const header=grid[0].map(h=>h.toLowerCase());
+  const find=(...keys)=>{for(let i=0;i<header.length;i++){for(const k of keys){if(header[i].includes(k))return i}}return -1};
+  const ci={date:find('date'),name:find('name'),type:find('type'),status:find('status'),curr:find('currency'),gross:find('gross'),fee:find('fee'),net:find('net'),txn:find('transaction id','receipt id','transaction')};
+  if(ci.date<0||ci.net<0||ci.curr<0)return [];
+  const existing=new Set(db.e.filter(e=>!e.deleted).map(e=>JSON.stringify([e.date,e.s,e.c,e.n])));
+  const out=[];
+  for(const r of grid.slice(1)){
+    const status=ci.status>=0?(r[ci.status]||'').trim():'';
+    if(status&&status.toLowerCase()!=='completed')continue;
+    const date=parsePaypalDate(r[ci.date]);
+    const net=parsePaypalNum(r[ci.net]);
+    const curr=(r[ci.curr]||'').trim().toUpperCase();
+    if(!date||net==null||!net||!curr)continue;
+    const s=net>0?'已收款':'已付款';
+    const amt=Math.round(Math.abs(net)*100);
+    const gross=ci.gross>=0?parsePaypalNum(r[ci.gross]):null;
+    const fee=ci.fee>=0?parsePaypalNum(r[ci.fee]):null;
+    const key=JSON.stringify([date,s,curr,amt]);
+    out.push({date,name:ci.name>=0?(r[ci.name]||''):'',type:ci.type>=0?(r[ci.type]||''):'',txn:ci.txn>=0?(r[ci.txn]||''):'',curr,net,gross,fee,s,amt,matched:existing.has(key)});
+  }
+  return out;
+}
+function paintPaypalPreview(){
+  const el=$('paypalPreview');
+  if(!paypalRows.length){el.innerHTML='<p>未解析到 Completed 的记录（请确认是 PayPal 活动 CSV，且包含 Date、Currency、Net 列）。</p>';$('paypalImport').disabled=true;return}
+  const un=paypalRows.filter(r=>!r.matched).length;
+  el.innerHTML='<p>共 '+paypalRows.length+' 笔 Completed 记录：已匹配 '+(paypalRows.length-un)+' 笔（不会重复导入），未匹配 '+un+' 笔。</p>'
+    +table(['日期','对方','类型','币种','实付','手续费','实收 / 实付','匹配'],paypalRows.map(r=>[
+      esc(r.date),esc(r.name),esc(r.type),r.curr,
+      r.gross!=null?money(Math.round(Math.abs(r.gross)*100)):'—',
+      r.fee!=null?money(Math.round(Math.abs(r.fee)*100)):'—',
+      '<b>'+r.curr+' '+money(r.amt)+'</b>',
+      r.matched?'<span class="pill">已匹配</span>':'<span class="pill">未匹配</span>'
+    ]));
+  $('paypalImport').disabled=!un;
+  $('paypalImport').textContent='导入未匹配的 '+un+' 笔记录';
+}
+$('paypalImport').addEventListener('click',async()=>{
+  const rows=paypalRows.filter(r=>!r.matched);
+  if(!rows.length)return;
+  const proj=getP(paypalProjectId)||db.p.find(x=>!x.deleted);
+  if(!proj){alert('请先新建项目');return}
+  const entries=rows.map(r=>{
+    const gross=r.gross!=null?Math.round(Math.abs(r.gross)*100):null;
+    const e={id:crypto.randomUUID(),p:proj.id,date:r.date,s:r.s,t:r.s==='已收款'?'客户货款':'其他成本',n:r.amt,c:r.curr,party:r.name||'PayPal',use:r.type||'',ref:r.txn||'',note:'PayPal 对账单导入'+(r.txn?'；交易号 '+r.txn:'')+(gross!=null?'；实付 '+r.curr+' '+Math.abs(r.gross).toFixed(2)+'，手续费 '+r.curr+' '+(r.fee!=null?Math.abs(r.fee).toFixed(2):'0.00'):'') ,ok:'未核对',receipts:[]};
+    if(gross!=null){e.gross=gross;e.fee=gross-e.n;}
+    return e;
+  });
+  try{
+    db.e.push(...entries);render(); // 乐观渲染：先显示新流水
+    const result=await requestBook('PUT',{rev:revision,book:db});
+    revision=result.rev;lastBook=JSON.stringify(db);render();
+    paypalRows=[];$('paypalPreview').innerHTML='<p>已导入 '+entries.length+' 笔（未核对），请在流水中核对。</p>';$('paypalImport').disabled=true;$('paypalFile').value='';
+    $('notice').textContent='已从 PayPal 对账单导入 '+entries.length+' 笔流水';
+  }catch(error){for(const en of entries){const i=db.e.indexOf(en);if(i>=0)db.e.splice(i,1)}render();alert(error.message)}
+});
+</script><script async defer src="https://accounts.google.com/gsi/client"></script></html>

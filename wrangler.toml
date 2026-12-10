@@ -1,0 +1,18 @@
+# TradeLedger — Cloudflare Pages + D1 配置模板
+# 用法见 README.md。先建 D1 数据库，再填 database_id 与两个环境变量。
+name = "trade-ledger"
+pages_build_output_dir = "."
+compatibility_date = "2026-12-10"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "trade-ledger"
+database_id = "" # wrangler d1 create trade-ledger 返回的 database_id，填到这里
+
+[vars]
+# Google OAuth 客户端 ID（Google Cloud 控制台 → APIs & Services → Credentials，
+# 创建“Web application”类型 OAuth 客户端；Authorized JavaScript origins 填你的 Pages 域名）。
+# 须与 index.html 顶部的 CONFIG.googleClientId 一致。
+GOOGLE_CLIENT_ID = ""
+# 只允许这一个邮箱登录，例如 you@example.com。未配置时所有登录都会被拒绝。
+ALLOWED_EMAIL = ""
