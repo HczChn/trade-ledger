@@ -1280,6 +1280,136 @@ await page.screenshot({ path: path.join(ROOT, 'tests', 'staging-ui.png'), fullPa
   await page.evaluate(() => { navPage = 0; render(); });
 }
 
+// 24. 月度柱状图（当年 12 个月，彩虹柱 + 累计折线 + 总数徽章），放在收款统计最上面。
+{
+  // 24a. Monthly grouping + cumulative line vs independent re-derivation.
+  await page.evaluate(() => { navPage = 2; pid = ''; f = {}; render(); });
+  const expected24 = await page.evaluate(() => {
+    const rate = fxRate;
+    const wireTotal = (wid) => db.e.filter((x) => !x.deleted && x.c === 'USD' && x.s === '已收款' && x.fx && x.fx.wireId === wid).reduce((a, x) => a + x.n, 0);
+    const wireRmb = (wid) => { const p = db.e.find((x) => x.id === wid) || db.e.find((x) => x.fx && x.fx.wireId === wid && x.fx.rmb != null); return p && p.fx ? (p.fx.rmb || 0) : 0; };
+    const conv = (e) => {
+      if (e.s !== '已收款') return null;
+      if (e.c === 'CNY') return { cny: e.n, ref: false };
+      if (e.c === 'USD') {
+        const st = (e.fx && e.fx.status) || '待结汇';
+        if (st === '已结汇') { const wid = (e.fx && e.fx.wireId) || e.id; const tot = wireTotal(wid); return { cny: tot ? Math.round(wireRmb(wid) * e.n / tot) : 0, ref: false }; }
+        return rate ? { cny: Math.round(e.n * rate), ref: true } : { cny: null, ref: true };
+      }
+      return { cny: null, ref: false };
+    };
+    const recv = currentRows().filter((e) => e.s === '已收款');
+    let year = 0;
+    for (const e of recv) { const m = /^(\d{4})-(\d{2})/.exec(e.date || ''); if (m) year = Math.max(year, +m[1]); }
+    const months = Array.from({ length: 12 }, () => ({ cny: 0, hasRef: false, partial: false }));
+    let total = 0, hasRef = false;
+    for (const e of recv) {
+      const m = /^(\d{4})-(\d{2})/.exec(e.date || '');
+      if (!m || +m[1] !== year) continue;
+      const cv = conv(e);
+      const s = months[+m[2] - 1];
+      if (cv.cny == null) { s.partial = true; } else { s.cny += cv.cny; total += cv.cny; }
+      if (cv.ref) { s.hasRef = true; hasRef = true; }
+    }
+    let cum = 0;
+    const cums = months.map((s) => (cum += s.cny));
+    return { year, months: months.map((s) => s.cny), cums, total, hasRef };
+  });
+  console.log('MONTHLY DUMP ' + JSON.stringify(expected24));
+  const readMonthly = async () => page.evaluate(() => {
+    const el = document.getElementById('monthlyChart');
+    if (!el) return null;
+    return {
+      title: el.querySelector('h3').textContent.trim(),
+      badge: (el.querySelector('.totalbadge') || { textContent: '' }).textContent.trim(),
+      bars: [...el.querySelectorAll('svg rect')].map((r) => ({ month: +r.dataset.month, cny: +r.dataset.cny, h: parseFloat(r.getAttribute('height')) })),
+      dots: [...el.querySelectorAll('svg circle')].map((c) => ({ month: +c.dataset.month, cum: +c.dataset.cum })),
+      note: (el.querySelector('.mnote') || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim(),
+      orderOk: (() => { const kids = [...document.querySelectorAll('#stats > *')]; const ci = kids.findIndex((k) => k.id === 'monthlyChart'); const si = kids.findIndex((k) => k.classList.contains('stats')); return ci >= 0 && si > ci; })(),
+    };
+  });
+  const dom24 = await readMonthly();
+  check('monthly: chart present on reports page', !!dom24, dom24 ? dom24.title : 'missing');
+  check('monthly: 12 bars, one per month', !!dom24 && dom24.bars.length === 12, 'bars=' + (dom24 && dom24.bars.length));
+  check('monthly: 12 cumulative points', !!dom24 && dom24.dots.length === 12, 'dots=' + (dom24 && dom24.dots.length));
+  let mOk = !!dom24; const mNotes = [];
+  if (dom24) {
+    for (let i = 0; i < 12; i++) {
+      if (dom24.bars[i].month !== i + 1 || dom24.bars[i].cny !== expected24.months[i]) { mOk = false; mNotes.push('month ' + (i + 1) + ' bar=' + JSON.stringify(dom24.bars[i]) + ' exp=' + expected24.months[i]); }
+      if (dom24.dots[i].month !== i + 1 || dom24.dots[i].cum !== expected24.cums[i]) { mOk = false; mNotes.push('month ' + (i + 1) + ' dot=' + JSON.stringify(dom24.dots[i]) + ' exp=' + expected24.cums[i]); }
+      if (expected24.months[i] === 0 && dom24.bars[i].h !== 0) { mOk = false; mNotes.push('month ' + (i + 1) + ' zero month should have zero-height bar, h=' + dom24.bars[i].h); }
+    }
+  }
+  check('monthly: bar values + cumulative points match independent re-derivation', mOk, mNotes.join(' | '));
+  check('monthly: title shows chart year', !!dom24 && dom24.title === expected24.year + '年按月收款', dom24 && dom24.title);
+  check('monthly: total badge equals year total', !!dom24 && dom24.badge === '总：¥' + (expected24.total / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2 }), dom24 && dom24.badge);
+  check('monthly: caption explains bars + cumulative line', !!dom24 && dom24.note.includes('柱子为当月收款') && dom24.note.includes('折线为累计收款'), dom24 && dom24.note);
+  check('monthly: caption notes reference conversion', !!dom24 && dom24.note.includes('含参考折算') === expected24.hasRef, dom24 && dom24.note);
+  check('monthly: chart sits above the four stat groups', !!dom24 && dom24.orderOk);
+  // Literal values from the empirical MONTHLY DUMP above (seed book at §24):
+  // 10月 ¥6,993.10（待结汇 1,000×6.6744 + 不结汇 47.75×6.6744）、11月 ¥8,102.09（已结汇整笔）、
+  // 12月 ¥33,690.70（待结汇 5,000×6.6744 + 47.75×6.6744）；累计 10月 ¥6,993.10、11月 ¥15,095.19、12月 ¥48,785.89。
+  check('monthly literal: Oct ¥6,993.10 / Nov ¥8,102.09 / Dec ¥33,690.70', !!dom24 && dom24.bars[9].cny === 699310 && dom24.bars[10].cny === 810209 && dom24.bars[11].cny === 3369070, dom24 && JSON.stringify(dom24.bars.slice(9)));
+  check('monthly literal: cumulative Oct ¥6,993.10, Nov ¥15,095.19, Dec ¥48,785.89', !!dom24 && dom24.dots[9].cum === 699310 && dom24.dots[10].cum === 1509519 && dom24.dots[11].cum === 4878589, dom24 && JSON.stringify(dom24.dots.slice(9)));
+  check('monthly literal: total badge 总：¥48,785.89', !!dom24 && dom24.badge === '总：¥48,785.89', dom24 && dom24.badge);
+  check('monthly literal: Jan–Sep bars are zero-height slots', !!dom24 && dom24.bars.slice(0, 9).every((b) => b.cny === 0 && b.h === 0), dom24 && JSON.stringify(dom24.bars.slice(0, 9)));
+
+  // 24b. Chart follows the project filter (Acme only).
+  await page.evaluate(() => { pid = '69dd5310-37f5-471f-ad0a-a0319da7dc12'; render(); });
+  const domAcme24 = await readMonthly();
+  const expAcme = await page.evaluate(() => {
+    const rate = fxRate;
+    const wireTotal = (wid) => db.e.filter((x) => !x.deleted && x.c === 'USD' && x.s === '已收款' && x.fx && x.fx.wireId === wid).reduce((a, x) => a + x.n, 0);
+    const wireRmb = (wid) => { const p = db.e.find((x) => x.id === wid) || db.e.find((x) => x.fx && x.fx.wireId === wid && x.fx.rmb != null); return p && p.fx ? (p.fx.rmb || 0) : 0; };
+    const months = Array.from({ length: 12 }, () => 0);
+    let total = 0;
+    for (const e of currentRows()) {
+      if (e.s !== '已收款') continue;
+      const m = /^(\d{4})-(\d{2})/.exec(e.date || '');
+      if (!m) continue;
+      let cny = null;
+      if (e.c === 'CNY') cny = e.n;
+      else if (e.c === 'USD') {
+        const st = (e.fx && e.fx.status) || '待结汇';
+        if (st === '已结汇') { const wid = (e.fx && e.fx.wireId) || e.id; const tot = wireTotal(wid); cny = tot ? Math.round(wireRmb(wid) * e.n / tot) : 0; }
+        else if (rate) cny = Math.round(e.n * rate);
+      }
+      if (cny != null) { months[+m[2] - 1] += cny; total += cny; }
+    }
+    let cum = 0;
+    return { months, cums: months.map((v) => (cum += v)), total };
+  });
+  let rOk = !!domAcme24; const rNotes = [];
+  if (domAcme24) {
+    for (let i = 0; i < 12; i++) {
+      if (domAcme24.bars[i].cny !== expAcme.months[i] || domAcme24.dots[i].cum !== expAcme.cums[i]) { rOk = false; rNotes.push('month ' + (i + 1) + ' bar=' + domAcme24.bars[i].cny + ' dot=' + domAcme24.dots[i].cum + ' exp=' + expAcme.months[i] + '/' + expAcme.cums[i]); }
+    }
+    if (domAcme24.badge !== '总：¥' + (expAcme.total / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2 })) { rOk = false; rNotes.push('badge=' + domAcme24.badge + ' expTotal=' + expAcme.total); }
+  }
+  check('monthly filter: Acme only, bars + cumulative + badge follow filter', rOk, rNotes.join(' | '));
+  // Acme literals (same verified seed figures: Oct 1,000×6.6744, Nov settled wire, Dec 47.75×6.6744).
+  check('monthly filter literal: Acme Oct ¥6,674.40 / Nov ¥8,102.09 / Dec ¥318.70', !!domAcme24 && domAcme24.bars[9].cny === 667440 && domAcme24.bars[10].cny === 810209 && domAcme24.bars[11].cny === 31870, domAcme24 && JSON.stringify(domAcme24.bars.slice(9)));
+  check('monthly filter literal: Acme cumulative Oct ¥6,674.40, Nov ¥14,776.49, Dec ¥15,095.19', !!domAcme24 && domAcme24.dots[9].cum === 667440 && domAcme24.dots[10].cum === 1477649 && domAcme24.dots[11].cum === 1509519, domAcme24 && JSON.stringify(domAcme24.dots.slice(9)));
+  await page.evaluate(() => { pid = ''; render(); });
+
+  // 24c. No receipts under the filter: no chart, empty message.
+  await page.evaluate(() => { f = { c: 'EUR' }; render(); });
+  check('monthly empty: no chart under empty filter', await page.evaluate(() => !document.getElementById('monthlyChart')));
+  await page.evaluate(() => { f = {}; render(); });
+
+  // 24d. Layout: chart fits at desktop 1137px and mobile 390px, no overflow either way.
+  await page.setViewportSize({ width: 1137, height: 900 });
+  await page.waitForTimeout(200);
+  check('monthly layout 1137px: no horizontal overflow', (await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 1, 'overflow=' + await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth));
+  check('monthly layout 1137px: svg fits its container', await page.evaluate(() => { const s = document.querySelector('#monthlyChart svg'); const c = document.getElementById('monthlyChart'); return !!s && s.getBoundingClientRect().width <= c.getBoundingClientRect().width + 1; }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(200);
+  check('monthly layout 390px: no horizontal overflow', (await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 1, 'overflow=' + await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth));
+  check('monthly layout 390px: svg fits its container', await page.evaluate(() => { const s = document.querySelector('#monthlyChart svg'); const c = document.getElementById('monthlyChart'); return !!s && s.getBoundingClientRect().width <= c.getBoundingClientRect().width + 1; }));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.evaluate(() => { navPage = 0; render(); });
+}
+
 await browser.close();
 const failed = results.filter((r) => !r.ok);
 console.log('\n' + results.filter((r) => r.ok).length + '/' + results.length + ' frontend checks passed.');
