@@ -58,6 +58,13 @@ button.armed{background:#a33333;color:#fff;border-color:#a33333}
 .barfill{background:#654497;height:100%;border-radius:5px}
 .barval{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:640px){.statbody{grid-template-columns:1fr}}
+/* ---- 月度柱状图（收款统计最上面）：彩虹柱 + 累计折线（内联 SVG，无外部库） ---- */
+.monthly{margin:0 0 20px}
+.monthly .mhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.monthly .mhead h3{margin:0}
+.totalbadge{background:#2563eb;color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px;white-space:nowrap}
+.monthly svg{width:100%;height:auto;display:block}
+.monthly .mnote{margin:8px 0 0}
 /* ---- 收起区（快照备份 / 改动记录）：默认收起，点标题行展开 ---- */
 .collapse-head{cursor:pointer}
 .collapse-head .collapse-arrow::before{content:'▾';color:#665e71;font-size:14px}
@@ -705,6 +712,57 @@ function statGroupHtml(title,keyLabel,groups,summaryFn){
   const sums=summaryFn?'<p class="statsum">'+groups.map(g=>esc(summaryFn(g))).join('<br>')+'</p>':'';
   return '<div class="statgroup"><h3>'+title+'</h3><div class="statbody"><div class="scroll">'+tbl+'</div><div class="bars">'+bars+'</div></div>'+sums+'</div>';
 }
+// ---- 月度柱状图（收款统计最上面）：当年 12 个月，彩虹柱 + 累计折线（内联 SVG，无外部库） ----
+// 年份取当前筛选下最新一笔收款所在的年份；该年内无收款的月份留空位（零高度，不省略月份）。
+// 柱子为当月收款，折线为累计收款（到当月为止）；共用同一 Y 轴，刻度取当月最大值与全年合计的较大者。
+function monthlyChartHtml(rows){
+  const recv=rows.filter(e=>e.s==='已收款');
+  if(!recv.length)return '';
+  let year=0;
+  for(const e of recv){const m=/^(\d{4})-(\d{2})/.exec(e.date||'');if(m)year=Math.max(year,+m[1]);}
+  if(!year)return '';
+  const months=Array.from({length:12},()=>({cny:0,hasRef:false,partial:false}));
+  let total=0,hasRef=false,partial=false;
+  for(const e of recv){
+    const m=/^(\d{4})-(\d{2})/.exec(e.date||'');
+    if(!m||+m[1]!==year)continue;
+    const cv=cnyOfReceived(e);
+    const s=months[+m[2]-1];
+    if(cv.cny==null){s.partial=true;partial=true;}
+    else{s.cny+=cv.cny;total+=cv.cny;}
+    if(cv.ref){s.hasRef=true;hasRef=true;}
+  }
+  const maxMonth=Math.max(0,...months.map(s=>s.cny));
+  const scale=Math.max(maxMonth,total,1);
+  const W=720,H=300,PL=72,PR=12,PT=36,PB=30;
+  const pw=W-PL-PR,ph=H-PT-PB;
+  const slotW=pw/12,barW=Math.min(36,slotW*0.62);
+  const yv=v=>PT+ph-(v/scale)*ph;
+  const cx=i=>PL+slotW*i+slotW/2;
+  const yuan=v=>'¥'+Math.round(v/100).toLocaleString('zh-CN');
+  let g='';
+  for(let i=0;i<=4;i++){
+    const v=scale*i/4,yy=yv(v);
+    g+='<line x1="'+PL+'" y1="'+yy.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+yy.toFixed(1)+'" stroke="'+(i===0?'#d8d3e0':'#efedf2')+'"/>'
+      +'<text x="'+(PL-8)+'" y="'+(yy+4).toFixed(1)+'" text-anchor="end" font-size="12" fill="#726b7e">'+yuan(v)+'</text>';
+  }
+  const cums=[];{let c=0;for(const s of months)cums.push(c+=s.cny);}
+  let bars='',labels='',xlabels='';
+  months.forEach((s,i)=>{
+    const bh=(s.cny/scale)*ph;
+    const hue=(i*30)%360;
+    bars+='<rect x="'+(cx(i)-barW/2).toFixed(1)+'" y="'+(PT+ph-bh).toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="3" fill="hsl('+hue+',70%,55%)" data-month="'+(i+1)+'" data-cny="'+s.cny+'"/>';
+    if(s.cny>0)labels+='<text x="'+cx(i).toFixed(1)+'" y="'+(PT+ph-bh-6).toFixed(1)+'" text-anchor="middle" font-size="12" fill="#292635">'+yuan(s.cny)+'</text>';
+    xlabels+='<text x="'+cx(i).toFixed(1)+'" y="'+(H-10)+'" text-anchor="middle" font-size="12" fill="#726b7e">'+(i+1)+'月</text>';
+  });
+  const pts=cums.map((c,i)=>[cx(i),yv(c)]);
+  const line='<polyline points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+  const dots=pts.map((p,i)=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="4" fill="#fff" stroke="#2563eb" stroke-width="2" data-month="'+(i+1)+'" data-cum="'+cums[i]+'"/>').join('');
+  const note='柱子为当月收款，折线为累计收款（到当月为止）。本位币口径与下方一致。'+(hasRef?'含参考折算。':'')+(partial?'部分金额未折算。':'');
+  return '<div class="monthly" id="monthlyChart"><div class="mhead"><h3>'+year+'年按月收款</h3><span class="totalbadge">总：¥'+money(total)+'</span></div>'
+    +'<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+year+'年按月收款柱状图与累计折线">'+g+bars+line+dots+labels+xlabels+'</svg>'
+    +'<p class="mnote"><small>'+note+'</small></p></div>';
+}
 function renderStats(rows){
   const recv=rows.filter(e=>e.s==='已收款');
   const byQuarter=groupTimeReceived(rows,'q');
@@ -714,7 +772,7 @@ function renderStats(rows){
   const refMissing=!fxRate&&recv.some(e=>e.c==='USD'&&fxStatusOf(e)!=='已结汇');
   const partial=byCountry.some(g=>g.partial)||byProduct.some(g=>g.partial);
   const note='按当前筛选统计已收款。本位币：已结汇按实际结汇价折算，未结汇（含不结汇）按参考汇率折算并注明参考；'+(refMissing?'参考汇率未加载，未结汇美元暂未折算；':'')+(partial?'部分币种无参考汇率，仅列原币种金额。':'');
-  return '<h3>收款统计</h3><p><small>'+note+'</small></p>'+(recv.length?'<div class="stats">'+statGroupHtml('按季度','季度',byQuarter,timeSummary)+statGroupHtml('按年','年度',byYear,timeSummary)+statGroupHtml('按客户国家','国家',byCountry)+statGroupHtml('按产品名称','产品名称',byProduct)+'</div>':'<p>当前筛选下暂无已收款记录。</p>');
+  return '<h3>收款统计</h3><p><small>'+note+'</small></p>'+(recv.length?monthlyChartHtml(rows)+'<div class="stats">'+statGroupHtml('按季度','季度',byQuarter,timeSummary)+statGroupHtml('按年','年度',byYear,timeSummary)+statGroupHtml('按客户国家','国家',byCountry)+statGroupHtml('按产品名称','产品名称',byProduct)+'</div>':'<p>当前筛选下暂无已收款记录。</p>');
 }
 function renderClients(){
   const live=db.p.filter(x=>!x.deleted);
