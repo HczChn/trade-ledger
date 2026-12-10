@@ -1,0 +1,18 @@
+# 本地部署与测试产物（不进仓库）
+tests/deploy-*.json
+*.bak.json
+*-backup-*.json
+node_modules/
+.wrangler/
+.dev.vars
+.DS_Store
+
+# 前端测试运行时生成的截图
+tests/staging-ui.png
+
+
+
+
+
+
+
